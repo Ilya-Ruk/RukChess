@@ -115,6 +115,4 @@
 #define QUANTIZATION_PRECISION_IN               64
 #define QUANTIZATION_PRECISION_OUT              512
 
-#define MAX_UPDATE_MOVES                        8
-
 #endif // !DEF_H

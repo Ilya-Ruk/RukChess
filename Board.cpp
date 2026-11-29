@@ -551,16 +551,16 @@ int SetFen(BoardItem* Board, const char* Fen)
     }
     else {
         while (*Part != ' ') {
-            if (*Part == 'K') { // White O-O
+            if (*Part == 'K') {
                 Board->CastleFlags |= CASTLE_WHITE_KING;
             }
-            else if (*Part == 'Q') { // White O-O-O
+            else if (*Part == 'Q') {
                 Board->CastleFlags |= CASTLE_WHITE_QUEEN;
             }
-            else if (*Part == 'k') { // Black O-O
+            else if (*Part == 'k') {
                 Board->CastleFlags |= CASTLE_BLACK_KING;
             }
-            else if (*Part == 'q') { // Black O-O-O
+            else if (*Part == 'q') {
                 Board->CastleFlags |= CASTLE_BLACK_QUEEN;
             }
 
@@ -616,9 +616,11 @@ int SetFen(BoardItem* Board, const char* Fen)
 
     memset(Board->MoveTable, 0, sizeof(Board->MoveTable));
 
-    // Initialize accumulator
+    // Clear accumulator stack
 
-    Board->Ply = 0;
+    memset(Board->Accumulator, 0, sizeof(Board->Accumulator));
+
+    // Initialize accumulator
 
     InitAccumulator(Board);
 
@@ -685,19 +687,19 @@ void GetFen(const BoardItem* Board, char* Fen)
         *Fen++ = '-';
     }
     else {
-        if (Board->CastleFlags & CASTLE_WHITE_KING) { // White O-O
+        if (Board->CastleFlags & CASTLE_WHITE_KING) {
             *Fen++ = 'K';
         }
 
-        if (Board->CastleFlags & CASTLE_WHITE_QUEEN) { // White O-O-O
+        if (Board->CastleFlags & CASTLE_WHITE_QUEEN) {
             *Fen++ = 'Q';
         }
 
-        if (Board->CastleFlags & CASTLE_BLACK_KING) { // Black O-O
+        if (Board->CastleFlags & CASTLE_BLACK_KING) {
             *Fen++ = 'k';
         }
 
-        if (Board->CastleFlags & CASTLE_BLACK_QUEEN) { // Black O-O-O
+        if (Board->CastleFlags & CASTLE_BLACK_QUEEN) {
             *Fen++ = 'q';
         }
     }

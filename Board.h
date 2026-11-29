@@ -124,12 +124,6 @@ typedef struct {
 } MoveItem;
 
 typedef struct {
-    _declspec(align(64)) I16 Accumulator[2][HIDDEN_DIMENSION]; // [Perspective][Hidden dimension]
-
-    BOOL AccumulatorActual;
-} AccumulatorItem;
-
-typedef struct {
     int Type;
 
     int From;
@@ -156,6 +150,12 @@ typedef struct {
 } HistoryItem;
 
 typedef struct {
+    _declspec(align(64)) I16 Accumulator[2][HIDDEN_DIMENSION]; // [Perspective][Hidden dimension]
+
+    BOOL AccumulatorActual;
+} AccumulatorItem;
+
+typedef struct {
     int Pieces[64]; // (Color << 3) | Piece
     int CurrentColor;
     int CastleFlags;
@@ -163,17 +163,15 @@ typedef struct {
     int FiftyMove;
     int HalfMoveNumber;
 
-    int Ply;
-
     U64 BB_WhitePieces;
     U64 BB_BlackPieces;
     U64 BB_Pieces[2][6]; // [Color][Piece]
 
     U64 Hash;
 
-    HistoryItem MoveTable[MAX_GAME_MOVES];
+    HistoryItem MoveTable[MAX_GAME_MOVES + 1];
 
-    AccumulatorItem Accumulator[MAX_PLY + 1];
+    AccumulatorItem Accumulator[MAX_GAME_MOVES + 1];
 } BoardItem;
 
 typedef struct {

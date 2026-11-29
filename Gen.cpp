@@ -355,7 +355,7 @@ void GenerateAllMoves(const BoardItem* Board, const SearchDataItem* SearchData, 
             (Board->CastleFlags & CASTLE_WHITE_KING)
             && Board->Pieces[SQ_F1] == NO_PIECE && Board->Pieces[SQ_G1] == NO_PIECE
             && !IsSquareAttacked(Board, SQ_E1, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_F1, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_G1, Board->CurrentColor)
-        ) { // White O-O
+        ) {
             AddMove(Board, SearchData, CMH_Pointer, MoveList, GenMoveCount, SQ_E1, SQ_G1, MOVE_CASTLE_KING);
         }
 
@@ -363,7 +363,7 @@ void GenerateAllMoves(const BoardItem* Board, const SearchDataItem* SearchData, 
             (Board->CastleFlags & CASTLE_WHITE_QUEEN)
             && Board->Pieces[SQ_D1] == NO_PIECE && Board->Pieces[SQ_C1] == NO_PIECE && Board->Pieces[SQ_B1] == NO_PIECE
             && !IsSquareAttacked(Board, SQ_E1, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_D1, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_C1, Board->CurrentColor)
-        ) { // White O-O-O
+        ) {
             AddMove(Board, SearchData, CMH_Pointer, MoveList, GenMoveCount, SQ_E1, SQ_C1, MOVE_CASTLE_QUEEN);
         }
     }
@@ -372,7 +372,7 @@ void GenerateAllMoves(const BoardItem* Board, const SearchDataItem* SearchData, 
             (Board->CastleFlags & CASTLE_BLACK_KING)
             && Board->Pieces[SQ_F8] == NO_PIECE && Board->Pieces[SQ_G8] == NO_PIECE
             && !IsSquareAttacked(Board, SQ_E8, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_F8, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_G8, Board->CurrentColor)
-        ) { // Black O-O
+        ) {
             AddMove(Board, SearchData, CMH_Pointer, MoveList, GenMoveCount, SQ_E8, SQ_G8, MOVE_CASTLE_KING);
         }
 
@@ -380,7 +380,7 @@ void GenerateAllMoves(const BoardItem* Board, const SearchDataItem* SearchData, 
             (Board->CastleFlags & CASTLE_BLACK_QUEEN)
             && Board->Pieces[SQ_D8] == NO_PIECE && Board->Pieces[SQ_C8] == NO_PIECE && Board->Pieces[SQ_B8] == NO_PIECE
             && !IsSquareAttacked(Board, SQ_E8, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_D8, Board->CurrentColor) && !IsSquareAttacked(Board, SQ_C8, Board->CurrentColor)
-        ) { // Black O-O-O
+        ) {
             AddMove(Board, SearchData, CMH_Pointer, MoveList, GenMoveCount, SQ_E8, SQ_C8, MOVE_CASTLE_QUEEN);
         }
     }

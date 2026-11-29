@@ -8,7 +8,6 @@
 #include "Board.h"
 #include "Def.h"
 #include "Hash.h"
-#include "NNUE2.h"
 #include "Types.h"
 
 void MakeMove(BoardItem* Board, const MoveItem Move)
@@ -247,9 +246,7 @@ void MakeMove(BoardItem* Board, const MoveItem Move)
 
     Board->Hash ^= ColorHash;
 
-    Board->Ply++;
-
-    Board->Accumulator[Board->Ply].AccumulatorActual = FALSE;
+    Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual = FALSE;
 
 #ifdef DEBUG_MOVE_HASH
     U64 Hash = GetBoardHash(Board);
@@ -416,8 +413,6 @@ void UnmakeMove(BoardItem* Board)
 
     Board->Hash = Info->Hash;
 
-    Board->Ply--;
-
 #ifdef DEBUG_MOVE_BIT_BOARD
     if (Board->BB_WhitePieces != Info->BB_WhitePieces) {
         printf("-- White pieces error!\n");
@@ -465,9 +460,7 @@ void MakeNullMove(BoardItem* Board)
 
     Board->Hash ^= ColorHash;
 
-    Board->Ply++;
-
-    Board->Accumulator[Board->Ply].AccumulatorActual = FALSE;
+    Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual = FALSE;
 
 #ifdef DEBUG_MOVE_HASH
     U64 Hash = GetBoardHash(Board);
@@ -489,8 +482,6 @@ void UnmakeNullMove(BoardItem* Board)
     Board->FiftyMove = Info->FiftyMove;
 
     Board->Hash = Info->Hash;
-
-    Board->Ply--;
 }
 
 #endif // NULL_MOVE_PRUNING
