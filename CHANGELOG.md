@@ -6,13 +6,14 @@
 2. Increased MAX_HEURISTIC_SCORE to 16384
 3. Updated BONUS formula
 4. Changed DEFAULT_HASH_TABLE_SIZE to 256
-5. Separated search data from board
-6. New accumulator update code
-7. New AVX2 code
-8. New book file (509842 positions)
-9. Added nodes in UCI go command
-10. Project updated to Microsoft VS 2026
-11. Corrected the code
+5. Changed MAX_PLY to 64
+6. Separated search data from board
+7. New accumulator update code
+8. New AVX2 code
+9. New book file (509842 positions)
+10. Added max. nodes check (and UCI command)
+11. Project updated to Microsoft VS 2026
+12. Corrected the code
 
 ## RukChess 4.2.0 (11.01.2026)
 

@@ -88,7 +88,7 @@
 #define DEFAULT_THREADS                         1
 #define MAX_THREADS                             64
 
-#define DEFAULT_BOOK_FILE_NAME                  "book.txt"              // 25.10.2026
+#define DEFAULT_BOOK_FILE_NAME                  "book.txt"              // 24.11.2026
 #define DEFAULT_NNUE_FILE_NAME                  "net-7342fb032855.nnue" // 26.05.2025
 
 // Time management (Xiphos)

@@ -368,8 +368,7 @@ void InitAccumulator(BoardItem* Board)
         __m256i SumBlack[8];
 
         for (int Index = 0; Index < 8; Index++) {
-            SumWhite[Index] = _mm256_load_si256(&Biases[Reg + Index]);
-            SumBlack[Index] = _mm256_load_si256(&Biases[Reg + Index]);
+            SumWhite[Index] = SumBlack[Index] = _mm256_load_si256(&Biases[Reg + Index]);
         }
 
         for (int Piece = 0; Piece < PieceCount; Piece++) {
