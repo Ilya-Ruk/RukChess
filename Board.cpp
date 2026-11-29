@@ -618,7 +618,7 @@ int SetFen(BoardItem* Board, const char* Fen)
 
     // Clear accumulator stack
 
-    memset(Board->Accumulator, 0, sizeof(Board->Accumulator));
+    memset(Board->AccumulatorStack, 0, sizeof(Board->AccumulatorStack));
 
     // Initialize accumulator
 

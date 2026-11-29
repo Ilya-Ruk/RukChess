@@ -12,6 +12,8 @@
 
 void MakeMove(BoardItem* Board, const MoveItem Move)
 {
+    assert(Board->HalfMoveNumber < MAX_GAME_MOVES);
+
     HistoryItem* Info = &Board->MoveTable[Board->HalfMoveNumber++];
 
     int From = MOVE_FROM(Move.Move);
@@ -246,7 +248,7 @@ void MakeMove(BoardItem* Board, const MoveItem Move)
 
     Board->Hash ^= ColorHash;
 
-    Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual = FALSE;
+    Board->AccumulatorStack[Board->HalfMoveNumber].AccumulatorActual = FALSE;
 
 #ifdef DEBUG_MOVE_HASH
     U64 Hash = GetBoardHash(Board);
@@ -438,6 +440,8 @@ void UnmakeMove(BoardItem* Board)
 
 void MakeNullMove(BoardItem* Board)
 {
+    assert(Board->HalfMoveNumber < MAX_GAME_MOVES);
+
     HistoryItem* Info = &Board->MoveTable[Board->HalfMoveNumber++];
 
     Info->Type = MOVE_NULL;
@@ -460,7 +464,7 @@ void MakeNullMove(BoardItem* Board)
 
     Board->Hash ^= ColorHash;
 
-    Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual = FALSE;
+    Board->AccumulatorStack[Board->HalfMoveNumber].AccumulatorActual = FALSE;
 
 #ifdef DEBUG_MOVE_HASH
     U64 Hash = GetBoardHash(Board);

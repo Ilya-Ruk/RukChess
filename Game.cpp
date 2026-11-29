@@ -86,7 +86,7 @@ void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestSc
         printf(" PV");
     }
 
-    for (int Ply = 0; Ply < MAX_PLY && BestMoves[Ply].Move; Ply++) {
+    for (int Ply = 0; Ply <= MAX_PLY && BestMoves[Ply].Move; Ply++) {
         printf(" %s%s", BoardName[MOVE_FROM(BestMoves[Ply].Move)], BoardName[MOVE_TO(BestMoves[Ply].Move)]);
 
         if (BestMoves[Ply].Type & MOVE_PAWN_PROMOTE) {
@@ -101,7 +101,7 @@ void SaveBestMoves(MoveItem* BestMoves, const MoveItem BestMove, const MoveItem*
 {
     BestMoves[0] = BestMove;
 
-    for (int Ply = 1; Ply < MAX_PLY; Ply++) {
+    for (int Ply = 1; Ply <= MAX_PLY; Ply++) {
         BestMoves[Ply] = TempBestMoves[Ply - 1];
 
         if (!BestMoves[Ply].Move) {

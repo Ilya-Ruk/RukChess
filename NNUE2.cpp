@@ -331,12 +331,16 @@ void AccumulatorAdd2Sub2(I16 (*Dst)[2][HIDDEN_DIMENSION], I16 (*Src)[2][HIDDEN_D
 
 void InitAccumulator(BoardItem* Board)
 {
-    const I16* WeightsListWhite[32];
+    assert(Board->HalfMoveNumber <= MAX_GAME_MOVES);
+
+    const I16* WeightListWhite[32];
     const I16* WeightListBlack[32];
 
     int PieceCount = 0;
 
     U64 Pieces = (Board->BB_WhitePieces | Board->BB_BlackPieces);
+
+    assert(POPCNT(Pieces) <= 32);
 
     while (Pieces) {
         int Square = LSB(Pieces);
@@ -345,7 +349,7 @@ void InitAccumulator(BoardItem* Board)
         int WeightIndexWhite = CalculateWeightIndex(WHITE, Square, PieceWithColor);
         int WeightIndexBlack = CalculateWeightIndex(BLACK, Square, PieceWithColor);
 
-        WeightsListWhite[PieceCount] = &InputWeights[WeightIndexWhite * HIDDEN_DIMENSION];
+        WeightListWhite[PieceCount] = &InputWeights[WeightIndexWhite * HIDDEN_DIMENSION];
         WeightListBlack[PieceCount] = &InputWeights[WeightIndexBlack * HIDDEN_DIMENSION];
 
         PieceCount++;
@@ -356,19 +360,20 @@ void InitAccumulator(BoardItem* Board)
 #ifdef USE_NNUE_AVX2
     const __m256i* __restrict Biases = (__m256i*)InputBiases;
 
-    __m256i* __restrict AccumulatorWhite = (__m256i*)Board->Accumulator[Board->HalfMoveNumber].Accumulator[WHITE];
-    __m256i* __restrict AccumulatorBlack = (__m256i*)Board->Accumulator[Board->HalfMoveNumber].Accumulator[BLACK];
+    __m256i* __restrict AccumulatorWhite = (__m256i*)Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[WHITE];
+    __m256i* __restrict AccumulatorBlack = (__m256i*)Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[BLACK];
 
     for (int Reg = 0; Reg < NUM_REGS; Reg += 8) {
         __m256i SumWhite[8];
         __m256i SumBlack[8];
 
         for (int Index = 0; Index < 8; Index++) {
-            SumWhite[Index] = SumBlack[Index] = _mm256_load_si256(&Biases[Reg + Index]);
+            SumWhite[Index] = _mm256_load_si256(&Biases[Reg + Index]);
+            SumBlack[Index] = _mm256_load_si256(&Biases[Reg + Index]);
         }
 
         for (int Piece = 0; Piece < PieceCount; Piece++) {
-            const __m256i* WeightsWhite = (__m256i*)WeightsListWhite[Piece] + Reg;
+            const __m256i* WeightsWhite = (__m256i*)WeightListWhite[Piece] + Reg;
             const __m256i* WeightsBlack = (__m256i*)WeightListBlack[Piece] + Reg;
 
             for (int Index = 0; Index < 8; Index++) {
@@ -383,32 +388,34 @@ void InitAccumulator(BoardItem* Board)
         }
     }
 #else
-    I16* __restrict AccumulatorWhite = Board->Accumulator[Board->HalfMoveNumber].Accumulator[WHITE];
-    I16* __restrict AccumulatorBlack = Board->Accumulator[Board->HalfMoveNumber].Accumulator[BLACK];
+    I16* __restrict AccumulatorWhite = Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[WHITE];
+    I16* __restrict AccumulatorBlack = Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[BLACK];
 
     memcpy(AccumulatorWhite, InputBiases, sizeof(I16) * HIDDEN_DIMENSION);
     memcpy(AccumulatorBlack, InputBiases, sizeof(I16) * HIDDEN_DIMENSION);
 
     for (int Piece = 0; Piece < PieceCount; Piece++) {
         for (int Index = 0; Index < HIDDEN_DIMENSION; Index++) {
-            AccumulatorWhite[Index] += WeightsListWhite[Piece][Index];
+            AccumulatorWhite[Index] += WeightListWhite[Piece][Index];
             AccumulatorBlack[Index] += WeightListBlack[Piece][Index];
         }
     }
 #endif // USE_NNUE_AVX2
 
-    Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual = TRUE;
+    Board->AccumulatorStack[Board->HalfMoveNumber].AccumulatorActual = TRUE;
 }
 
 BOOL UpdateAccumulator(BoardItem* Board)
 {
+    assert(Board->HalfMoveNumber <= MAX_GAME_MOVES);
+
     int UpdateMoves = 0;
     int ActualMoveIndex = -1;
 
     for (int MoveIndex = Board->HalfMoveNumber - 1; MoveIndex >= 0; MoveIndex--) {
         UpdateMoves++;
 
-        if (Board->Accumulator[MoveIndex].AccumulatorActual) {
+        if (Board->AccumulatorStack[MoveIndex].AccumulatorActual) {
             ActualMoveIndex = MoveIndex;
 
             break;
@@ -422,8 +429,8 @@ BOOL UpdateAccumulator(BoardItem* Board)
     int Color = Board->CurrentColor ^ (UpdateMoves & 1);
 
     for (int MoveIndex = ActualMoveIndex; MoveIndex < Board->HalfMoveNumber; MoveIndex++) {
-        I16 (*Dst)[2][HIDDEN_DIMENSION] = &Board->Accumulator[MoveIndex + 1].Accumulator;
-        I16 (*Src)[2][HIDDEN_DIMENSION] = &Board->Accumulator[MoveIndex].Accumulator;
+        I16 (*Dst)[2][HIDDEN_DIMENSION] = &Board->AccumulatorStack[MoveIndex + 1].Accumulator;
+        I16 (*Src)[2][HIDDEN_DIMENSION] = &Board->AccumulatorStack[MoveIndex].Accumulator;
 
         HistoryItem* Info = &Board->MoveTable[MoveIndex];
 
@@ -485,19 +492,19 @@ BOOL UpdateAccumulator(BoardItem* Board)
             }
         }
 
-        Board->Accumulator[MoveIndex + 1].AccumulatorActual = TRUE;
+        Board->AccumulatorStack[MoveIndex + 1].AccumulatorActual = TRUE;
 
         Color ^= 1;
     } // for
 
 #ifdef DEBUG_NNUE_UPDATE
-    AccumulatorItem Accumulator = Board->Accumulator[Board->HalfMoveNumber];
+    AccumulatorItem Accumulator = Board->AccumulatorStack[Board->HalfMoveNumber];
 
     InitAccumulator(Board);
 
     for (int Perspective = 0; Perspective < 2; Perspective++) { // White/Black
         for (int Index = 0; Index < HIDDEN_DIMENSION; Index++) {
-            if (Board->Accumulator[Board->HalfMoveNumber].Accumulator[Perspective][Index] != Accumulator.Accumulator[Perspective][Index]) {
+            if (Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[Perspective][Index] != Accumulator.Accumulator[Perspective][Index]) {
                 printf("-- Accumulator error (update)!\n");
 
                 break;
@@ -511,6 +518,8 @@ BOOL UpdateAccumulator(BoardItem* Board)
 
 I32 OutputLayer(const BoardItem* Board)
 {
+    assert(Board->HalfMoveNumber <= MAX_GAME_MOVES);
+
     I32 Result = OutputBias;
 
 #ifdef USE_NNUE_AVX2
@@ -521,8 +530,8 @@ I32 OutputLayer(const BoardItem* Board)
     __m256i Sum2 = Zero;
     __m256i Sum3 = Zero;
 
-    const __m256i* __restrict Accumulator0 = (__m256i*)Board->Accumulator[Board->HalfMoveNumber].Accumulator[Board->CurrentColor]; // STM
-    const __m256i* __restrict Accumulator1 = (__m256i*)Board->Accumulator[Board->HalfMoveNumber].Accumulator[CHANGE_COLOR(Board->CurrentColor)]; // XSTM
+    const __m256i* __restrict Accumulator0 = (__m256i*)Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[Board->CurrentColor]; // STM
+    const __m256i* __restrict Accumulator1 = (__m256i*)Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[CHANGE_COLOR(Board->CurrentColor)]; // XSTM
 
     const __m256i* __restrict Weights0 = (__m256i*)&OutputWeights;
     const __m256i* __restrict Weights1 = (__m256i*)&OutputWeights[HIDDEN_DIMENSION];
@@ -560,8 +569,8 @@ I32 OutputLayer(const BoardItem* Board)
 
     Result += _mm_cvtsi128_si32(R1);
 #else
-    const I16* __restrict Accumulator0 = Board->Accumulator[Board->HalfMoveNumber].Accumulator[Board->CurrentColor]; // STM
-    const I16* __restrict Accumulator1 = Board->Accumulator[Board->HalfMoveNumber].Accumulator[CHANGE_COLOR(Board->CurrentColor)]; // XSTM
+    const I16* __restrict Accumulator0 = Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[Board->CurrentColor]; // STM
+    const I16* __restrict Accumulator1 = Board->AccumulatorStack[Board->HalfMoveNumber].Accumulator[CHANGE_COLOR(Board->CurrentColor)]; // XSTM
 
     for (int Index = 0; Index < HIDDEN_DIMENSION; Index++) {
         I16 Acc0 = MAX(0, Accumulator0[Index]); // ReLU
@@ -576,13 +585,15 @@ I32 OutputLayer(const BoardItem* Board)
 
 int Evaluate(BoardItem* Board, SearchDataItem* SearchData)
 {
+    assert(Board->HalfMoveNumber <= MAX_GAME_MOVES);
+
 #ifdef USE_STATISTIC
     if (SearchData != NULL) {
         SearchData->EvaluateCount++;
     }
 #endif // USE_STATISTIC
 
-    if (!Board->Accumulator[Board->HalfMoveNumber].AccumulatorActual) {
+    if (!Board->AccumulatorStack[Board->HalfMoveNumber].AccumulatorActual) {
         if (!UpdateAccumulator(Board)) {
             InitAccumulator(Board);
         }

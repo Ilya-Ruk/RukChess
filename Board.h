@@ -171,7 +171,7 @@ typedef struct {
 
     HistoryItem MoveTable[MAX_GAME_MOVES + 1];
 
-    AccumulatorItem Accumulator[MAX_GAME_MOVES + 1];
+    AccumulatorItem AccumulatorStack[MAX_GAME_MOVES + 1];
 } BoardItem;
 
 typedef struct {
@@ -186,7 +186,7 @@ typedef struct {
 
     int SelDepth;
 
-    MoveItem BestMoves[MAX_PLY];
+    MoveItem BestMoves[MAX_PLY + 1];
 
     int HeuristicTable[2][6][64]; // [Color][Piece][Square]
 
