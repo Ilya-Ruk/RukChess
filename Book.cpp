@@ -139,7 +139,7 @@ void GenerateBook(void)
 
     BOOL Error = FALSE;
 
-    SetFen(&BoardList[0], StartFen);
+    SetFen(BoardList[0], StartFen);
 
     int Stage = STAGE_NONE;
 
@@ -166,7 +166,7 @@ void GenerateBook(void)
 
                 Error = FALSE;
 
-                SetFen(&BoardList[0], StartFen);
+                SetFen(BoardList[0], StartFen);
 
                 Stage = STAGE_NONE;
             }
@@ -210,7 +210,7 @@ void GenerateBook(void)
 
                 *Fen = '\0'; // Nul
 
-                SetFen(&BoardList[0], FenString);
+                SetFen(BoardList[0], FenString);
             }
 
             continue; // Next string
@@ -273,22 +273,22 @@ void GenerateBook(void)
                     MoveItem MoveList[MAX_GEN_MOVES];
 
                     GenMoveCount = 0;
-                    GenerateAllMoves(&BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
+                    GenerateAllMoves(BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
 
                     BOOL MoveFound = FALSE;
 
                     for (int MoveNumber = 0; MoveNumber < GenMoveCount; MoveNumber++) {
                         char NotateMoveStr[16];
 
-                        NotateMove(&BoardList[0], MoveList[MoveNumber], NotateMoveStr);
+                        NotateMove(BoardList[0], MoveList[MoveNumber], NotateMoveStr);
 
                         if (strcmp(MoveString, NotateMoveStr) == 0) {
-                            MakeMove(&BoardList[0], MoveList[MoveNumber]);
+                            MakeMove(BoardList[0], MoveList[MoveNumber]);
 
-                            if (IsInCheck(&BoardList[0], CHANGE_COLOR(BoardList[0].CurrentColor))) { // Illegal move
-                                UnmakeMove(&BoardList[0]);
+                            if (IsInCheck(BoardList[0], CHANGE_COLOR(BoardList[0]->CurrentColor))) { // Illegal move
+                                UnmakeMove(BoardList[0]);
 
-                                PrintBoard(&BoardList[0]);
+                                PrintBoard(BoardList[0]);
 
                                 printf("\n");
                                 printf("Illegal move (%s)!\n", MoveString);
@@ -351,7 +351,7 @@ void GenerateBook(void)
                     if (!MoveFound) { // Move not found
                         Error = TRUE;
 
-                        PrintBoard(&BoardList[0]);
+                        PrintBoard(BoardList[0]);
 
                         printf("\n");
                         printf("Move (%s) not found!\n", MoveString);
@@ -362,7 +362,7 @@ void GenerateBook(void)
                         for (int MoveNumber = 0; MoveNumber < GenMoveCount; MoveNumber++) {
                             char NotateMoveStr[16];
 
-                            NotateMove(&BoardList[0], MoveList[MoveNumber], NotateMoveStr);
+                            NotateMove(BoardList[0], MoveList[MoveNumber], NotateMoveStr);
 
                             printf(" %s%s", BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
 
@@ -394,9 +394,9 @@ void GenerateBook(void)
 
     // Prepare new game
 
-    SetFen(&BoardList[0], StartFen);
+    SetFen(BoardList[0], StartFen);
 
-    PrintNode(&BoardList[0], RootNode, FileOut);
+    PrintNode(BoardList[0], RootNode, FileOut);
 
     fclose(FileOut);
     fclose(FileIn);

@@ -55,8 +55,8 @@ const char MoveSubsequentChar[] = "abcdefgh012345678x=NBRQ-O+#";
 
 const char StartFen[] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-BoardItem BoardList[MAX_THREADS];
-SearchDataItem SearchDataList[MAX_THREADS];
+BoardItem* BoardList[MAX_THREADS]; // BoardList[0] - main board
+SearchDataItem* SearchDataList[MAX_THREADS];
 
 #ifdef LATE_MOVE_PRUNING
 int LateMovePruningTable[7]; // [LMP depth]
@@ -65,6 +65,101 @@ int LateMovePruningTable[7]; // [LMP depth]
 #ifdef LATE_MOVE_REDUCTION
 int LateMoveReductionTable[64][64]; // [LMR depth][Move number]
 #endif // LATE_MOVE_REDUCTION
+
+BOOL InitMainBoard(void)
+{
+    FreeMainBoard(); // The main board may have been initialized earlier
+
+    BoardList[0] = (BoardItem*)_aligned_malloc(sizeof(BoardItem), 64);
+
+    if (BoardList[0] == NULL) { // Allocate memory error
+        printf("Allocate memory to board list error!\n");
+
+        return FALSE;
+    }
+
+    memset(BoardList[0], 0, sizeof(BoardItem));
+
+    SearchDataList[0] = (SearchDataItem*)_aligned_malloc(sizeof(SearchDataItem), 64);
+
+    if (SearchDataList[0] == NULL) { // Allocate memory error
+        printf("Allocate memory to search data list error!\n");
+
+        return FALSE;
+    }
+
+    memset(SearchDataList[0], 0, sizeof(SearchDataItem));
+
+    return TRUE;
+}
+
+void FreeMainBoard(void)
+{
+    if (BoardList[0]) {
+        _aligned_free(BoardList[0]);
+
+        BoardList[0] = NULL;
+    }
+
+    if (SearchDataList[0]) {
+        _aligned_free(SearchDataList[0]);
+
+        SearchDataList[0] = NULL;
+    }
+}
+
+BOOL InitBoardList(void)
+{
+    FreeBoardList(); // The board list may have been initialized earlier
+
+    for (int Thread = 1; Thread < omp_get_max_threads(); Thread++) {
+        BoardList[Thread] = (BoardItem*)_aligned_malloc(sizeof(BoardItem), 64);
+
+        if (BoardList[Thread] == NULL) { // Allocate memory error
+            printf("Allocate memory to board list error!\n");
+
+            return FALSE;
+        }
+
+        memset(BoardList[Thread], 0, sizeof(BoardItem));
+
+        SearchDataList[Thread] = (SearchDataItem*)_aligned_malloc(sizeof(SearchDataItem), 64);
+
+        if (SearchDataList[Thread] == NULL) { // Allocate memory error
+            printf("Allocate memory to search data list error!\n");
+
+            return FALSE;
+        }
+
+        memset(SearchDataList[Thread], 0, sizeof(SearchDataItem));
+    }
+
+    return TRUE;
+}
+
+void FreeBoardList(void)
+{
+    for (int Thread = 1; Thread < MAX_THREADS; Thread++) {
+        if (BoardList[Thread]) {
+            _aligned_free(BoardList[Thread]);
+
+            BoardList[Thread] = NULL;
+        }
+
+        if (SearchDataList[Thread]) {
+            _aligned_free(SearchDataList[Thread]);
+
+            SearchDataList[Thread] = NULL;
+        }
+    }
+}
+
+void CopyMainBoard(void)
+{
+    for (int Thread = 1; Thread < omp_get_max_threads(); Thread++) {
+        memcpy(BoardList[Thread], BoardList[0], sizeof(BoardItem));
+    }
+}
 
 BOOL IsSquareAttacked(const BoardItem* Board, const int Square, const int Color)
 {

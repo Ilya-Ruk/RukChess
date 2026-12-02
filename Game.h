@@ -35,9 +35,6 @@ extern volatile BOOL StopSearch;
 
 extern int PrintMode;
 
-void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestScore);
-void SaveBestMoves(MoveItem* BestMoves, const MoveItem BestMove, const MoveItem* TempBestMoves);
-
 BOOL ComputerMove(void);
 void ComputerMoveThread(void* ignored);
 

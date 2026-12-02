@@ -462,14 +462,14 @@ void GeneratorTest1(void)
         printf("Test %d\n", TestNumber + 1);
         printf("FEN %s\n", Fen);
 
-        SetFen(&BoardList[0], Fen);
+        SetFen(BoardList[0], Fen);
 
-        PrintBoard(&BoardList[0]);
+        PrintBoard(BoardList[0]);
 
         printf("\n");
 
         for (int Depth = 1; Depth <= GeneratorTests[TestNumber].Depth; Depth++) {
-            U64 ResultNodes = CountLegalMoves(&BoardList[0], Depth);
+            U64 ResultNodes = CountLegalMoves(BoardList[0], Depth);
 
             char* ResultString;
 
@@ -496,12 +496,12 @@ void GeneratorTest2(void)
 
     MaxDepth = (InputDepth >= 1 && InputDepth <= MAX_PLY) ? InputDepth : MAX_PLY;
 
-    PrintBoard(&BoardList[0]);
+    PrintBoard(BoardList[0]);
 
     printf("\n");
 
     for (int Depth = 1; Depth <= MaxDepth; Depth++) {
-        U64 ResultNodes = CountLegalMoves(&BoardList[0], Depth);
+        U64 ResultNodes = CountLegalMoves(BoardList[0], Depth);
 
         printf("Depth %2d Result nodes %10llu\n", Depth, ResultNodes);
     }
@@ -526,9 +526,9 @@ void Tests(const char* Tests[], const int TestCount)
 
         // Prepare new game
 
-        SetFen(&BoardList[0], Fen);
+        SetFen(BoardList[0], Fen);
 
-        PrintBoard(&BoardList[0]);
+        PrintBoard(BoardList[0]);
 
         ClearHashTable();
 
@@ -536,10 +536,10 @@ void Tests(const char* Tests[], const int TestCount)
 
         printf("\n");
 
-        if (SearchDataList[0].BestMoves[0].Move) {
+        if (SearchDataList[0]->BestMoves[0].Move) {
             char NotateMoveStr[16];
 
-            NotateMove(&BoardList[0], SearchDataList[0].BestMoves[0], NotateMoveStr);
+            NotateMove(BoardList[0], SearchDataList[0]->BestMoves[0], NotateMoveStr);
 
             char* ResultString;
 
@@ -605,9 +605,9 @@ void SearchPerformanceTest(void)
 
         // Prepare new game
 
-        SetFen(&BoardList[0], StartFen);
+        SetFen(BoardList[0], StartFen);
 
-        PrintBoard(&BoardList[0]);
+        PrintBoard(BoardList[0]);
 
         ClearHashTable();
 
@@ -619,7 +619,7 @@ void SearchPerformanceTest(void)
             U64 Nodes = 0ULL;
 
             for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
-                Nodes += SearchDataList[Thread].Nodes;
+                Nodes += SearchDataList[Thread]->Nodes;
             }
 
             TotalTestNodes += Nodes;
@@ -657,13 +657,13 @@ void EvaluateTests(const char* Tests[], const int TestCount)
         for (int TestNumber = 0; TestNumber < TestCount; TestNumber++) {
             const char* Fen = Tests[TestNumber * 2];
 
-            SetFen(&BoardList[0], Fen);
+            SetFen(BoardList[0], Fen);
 
             LARGE_INTEGER EvaluateTimeStart;
 
             QueryPerformanceCounter(&EvaluateTimeStart);
 
-            Evaluate(&BoardList[0], NULL);
+            Evaluate(BoardList[0], NULL);
 
             LARGE_INTEGER EvaluateTimeStop;
 

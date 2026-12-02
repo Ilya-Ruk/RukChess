@@ -16,23 +16,12 @@
 #include "Types.h"
 #include "Utils.h"
 
-U64 QNodes(void)
-{
-    U64 Nodes = 0ULL;
-
-    for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
-        Nodes += SearchDataList[Thread].Nodes;
-    }
-
-    return Nodes;
-}
-
 int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, const int Depth, const int Ply, const BOOL IsPrincipal, const BOOL InCheck)
 {
     assert(Alpha >= -INF);
     assert(Beta <= INF);
     assert(Alpha < Beta);
-    assert(Ply >= 0 && Ply <= MAX_PLY);
+    assert(Ply > 0 && Ply <= MAX_PLY);
     assert(InCheck == IsInCheck(Board, Board->CurrentColor));
 
     int GenMoveCount;
@@ -74,13 +63,18 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
             return 0;
         }
 
-        if (
-            MaxNodes > 0ULL
-            && QNodes() >= MaxNodes
-        ) { // Max. nodes is up
-            StopSearch = TRUE;
+        if (MaxNodes > 0ULL) {
+            U64 Nodes = 0ULL;
 
-            return 0;
+            for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+                Nodes += SearchDataList[Thread]->Nodes;
+            }
+
+            if (Nodes >= MaxNodes) { // Max. nodes is up
+                StopSearch = TRUE;
+
+                return 0;
+            }
         }
     }
 

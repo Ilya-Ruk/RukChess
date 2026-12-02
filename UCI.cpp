@@ -29,7 +29,7 @@ void UCI(void)
     printf("option name NnueFile type string default %s\n", DEFAULT_NNUE_FILE_NAME);
     printf("option name ReduceTime type spin default %d min %d max %d\n", DEFAULT_REDUCE_TIME, 1, MAX_REDUCE_TIME);
 
-    SetFen(&BoardList[0], StartFen);
+    SetFen(BoardList[0], StartFen);
 
     printf("uciok\n");
 
@@ -43,7 +43,7 @@ void UCI(void)
             printf("readyok\n");
         }
         else if (strncmp(Part, "ucinewgame", 10) == 0) {
-            SetFen(&BoardList[0], StartFen);
+            SetFen(BoardList[0], StartFen);
 
             ClearHashTable();
         }
@@ -62,6 +62,10 @@ void UCI(void)
             Threads = (Threads >= 1 && Threads <= MaxThreads) ? Threads : DEFAULT_THREADS;
 
             omp_set_num_threads(Threads);
+
+            InitBoardList();
+
+            CopyMainBoard();
         }
         else if (strncmp(Part, "setoption name BookFile value ", 30) == 0) {
             Part += 30;
@@ -103,12 +107,12 @@ void UCI(void)
             if (strncmp(Part, "startpos", 8) == 0) {
                 Part += 8;
 
-                SetFen(&BoardList[0], StartFen);
+                SetFen(BoardList[0], StartFen);
             }
             else if (strncmp(Part, "fen ", 4) == 0) {
                 Part += 4;
 
-                Part += SetFen(&BoardList[0], Part);
+                Part += SetFen(BoardList[0], Part);
             }
 
             if (*Part == ' ') {
@@ -168,18 +172,18 @@ void UCI(void)
                     MoveItem MoveList[MAX_GEN_MOVES];
 
                     GenMoveCount = 0;
-                    GenerateAllMoves(&BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
+                    GenerateAllMoves(BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
 
                     for (int MoveNumber = 0; MoveNumber < GenMoveCount; MoveNumber++) {
                         if (MoveList[MoveNumber].Move == Move) {
                             MoveFound = TRUE;
 
-                            MakeMove(&BoardList[0], MoveList[MoveNumber]);
+                            MakeMove(BoardList[0], MoveList[MoveNumber]);
 
-                            InCheck = IsInCheck(&BoardList[0], CHANGE_COLOR(BoardList[0].CurrentColor));
+                            InCheck = IsInCheck(BoardList[0], CHANGE_COLOR(BoardList[0]->CurrentColor));
 
                             if (InCheck) { // Illegal move
-                                UnmakeMove(&BoardList[0]);
+                                UnmakeMove(BoardList[0]);
                             }
 
                             break; // for
@@ -203,9 +207,9 @@ void UCI(void)
                     }
                 } // while
 
-                // Reinitialize accumulator
+                InitAccumulator(BoardList[0]);
 
-                InitAccumulator(&BoardList[0]);
+                CopyMainBoard();
             } // if
         }
         else if (strncmp(Part, "go ", 3) == 0) {
@@ -233,22 +237,22 @@ void UCI(void)
                 if (strncmp(Part, "wtime ", 6) == 0) {
                     Part += 6;
 
-                    WTime = (U64)atoi(Part);
+                    WTime = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "btime ", 6) == 0) {
                     Part += 6;
 
-                    BTime = (U64)atoi(Part);
+                    BTime = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "winc ", 5) == 0) {
                     Part += 5;
 
-                    WInc = (U64)atoi(Part);
+                    WInc = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "binc ", 5) == 0) {
                     Part += 5;
 
-                    BInc = (U64)atoi(Part);
+                    BInc = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "movestogo ", 10) == 0) {
                     Part += 10;
@@ -263,7 +267,7 @@ void UCI(void)
                 else if (strncmp(Part, "nodes ", 6) == 0) {
                     Part += 6;
 
-                    MaxNodes = (U64)atoi(Part);
+                    MaxNodes = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "mate ", 5) == 0) {
                     Part += 5;
@@ -275,7 +279,7 @@ void UCI(void)
                 else if (strncmp(Part, "movetime ", 9) == 0) {
                     Part += 9;
 
-                    MaxTime = (U64)atoi(Part);
+                    MaxTime = (U64)atoll(Part);
                 }
                 else if (strncmp(Part, "infinite", 8) == 0) {
                     Part += 8;
@@ -301,7 +305,7 @@ void UCI(void)
             }
 
             if (MaxTime == 0ULL) {
-                if (BoardList[0].CurrentColor == WHITE && WTime > 0ULL) {
+                if (BoardList[0]->CurrentColor == WHITE && WTime > 0ULL) {
                     if (WTime > ReduceTime) {
                         MaxTime = WTime - ReduceTime;
                     }
@@ -319,7 +323,7 @@ void UCI(void)
 
                     MaxTime = MIN(((MaxTime / (U64)MIN(MovesToGo, MAX_TIME_MOVES_TO_GO)) + WInc), MaxTime);
                 }
-                else if (BoardList[0].CurrentColor == BLACK && BTime > 0ULL) {
+                else if (BoardList[0]->CurrentColor == BLACK && BTime > 0ULL) {
                     if (BTime > ReduceTime) {
                         MaxTime = BTime - ReduceTime;
                     }

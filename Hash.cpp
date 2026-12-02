@@ -34,13 +34,15 @@ void InitHashTable(const int SizeInMb) // Xiphos
 
     HashStore.Iteration = (U8)0;
 
-    HashStore.Item = (HashItem*)calloc(RoundItems, sizeof(HashItem));
+    HashStore.Item = (HashItem*)_aligned_malloc(HashStore.Size, 64);
 
     if (HashStore.Item == NULL) { // Allocate memory error
         printf("Allocate memory to hash table error!\n");
 
         return;
     }
+
+    memset(HashStore.Item, 0, HashStore.Size);
 
     HashTableInitialized = TRUE;
 }
@@ -57,7 +59,7 @@ void ClearHashTable(void)
 void FreeHashTable(void)
 {
     if (HashTableInitialized) {
-        free(HashStore.Item);
+        _aligned_free(HashStore.Item);
 
         HashTableInitialized = FALSE;
     }

@@ -186,7 +186,7 @@ typedef struct {
 
     int SelDepth;
 
-    MoveItem BestMoves[MAX_PLY + 1];
+    MoveItem BestMoves[MAX_PLY];
 
     int HeuristicTable[2][6][64]; // [Color][Piece][Square]
 
@@ -215,8 +215,8 @@ extern const char MoveSubsequentChar[];
 
 extern const char StartFen[];
 
-extern BoardItem BoardList[MAX_THREADS];
-extern SearchDataItem SearchDataList[MAX_THREADS];
+extern BoardItem* BoardList[MAX_THREADS]; // BoardList[0] - main board
+extern SearchDataItem* SearchDataList[MAX_THREADS];
 
 #ifdef LATE_MOVE_PRUNING
 extern int LateMovePruningTable[7]; // [LMP depth]
@@ -225,6 +225,14 @@ extern int LateMovePruningTable[7]; // [LMP depth]
 #ifdef LATE_MOVE_REDUCTION
 extern int LateMoveReductionTable[64][64]; // [LMR depth][Move number]
 #endif // LATE_MOVE_REDUCTION
+
+BOOL InitMainBoard(void);
+void FreeMainBoard(void);
+
+BOOL InitBoardList(void);
+void FreeBoardList(void);
+
+void CopyMainBoard(void);
 
 BOOL IsSquareAttacked(const BoardItem* Board, const int Square, const int Color);
 BOOL IsInCheck(const BoardItem* Board, const int Color);

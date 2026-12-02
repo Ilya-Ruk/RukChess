@@ -26,8 +26,6 @@
 
 //#define USE_STATISTIC
 
-//#define PRINT_CURRENT_MOVE                    // For UCI in root node
-
 // Search
 
 #define MATE_DISTANCE_PRUNING
@@ -65,14 +63,14 @@
 // Program name, program version and copyright information
 
 #define PROGRAM_NAME                            "RukChess"
-#define PROGRAM_VERSION                         "4.3.0dev"
+#define PROGRAM_VERSION                         "4.3.0"
 
 #define YEAR                                    "2026"
 #define AUTHOR                                  "Ilya Rukavishnikov"
 
 // Max. limits and default values
 
-#define MAX_PLY                                 64
+#define MAX_PLY                                 128
 
 #define MAX_GEN_MOVES                           256     // The maximum number of moves in the position
 #define MAX_GAME_MOVES                          1024    // The maximum number of moves in the game

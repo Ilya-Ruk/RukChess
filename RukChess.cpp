@@ -38,6 +38,32 @@ int main(int argc, char** argv)
     printf("Max. threads %d\n", MaxThreads);
     printf("Threads %d\n", DEFAULT_THREADS);
 
+    // Initialize main board
+
+    BOOL InitMainBoardResult = InitMainBoard();
+
+    if (InitMainBoardResult == FALSE) {
+        printf("Main board not initialized!\n");
+
+        Sleep(3000);
+
+        goto Done;
+    }
+
+    // Initialize board list
+
+    BOOL InitBoardListResult = InitBoardList();
+
+    if (InitBoardListResult == FALSE) {
+        printf("Board list not initialized!\n");
+
+        Sleep(3000);
+
+        goto Done;
+    }
+
+    // Initialize threads bind
+
 #ifdef BIND_THREAD_V1
     InitThreadNode();
 #endif // BIND_THREAD_V1
@@ -174,32 +200,32 @@ int main(int argc, char** argv)
 
         switch (Choice) {
             case 1:
-                SetFen(&BoardList[0], StartFen);
+                SetFen(BoardList[0], StartFen);
                 Game(WHITE, BLACK);
                 break;
 
             case 2:
-                SetFen(&BoardList[0], StartFen);
+                SetFen(BoardList[0], StartFen);
                 Game(BLACK, WHITE);
                 break;
 
             case 3:
-                SetFen(&BoardList[0], StartFen);
+                SetFen(BoardList[0], StartFen);
                 GameAuto();
                 break;
 
             case 4:
-                LoadGame(&BoardList[0]);
+                LoadGame(BoardList[0]);
                 Game(WHITE, BLACK);
                 break;
 
             case 5:
-                LoadGame(&BoardList[0]);
+                LoadGame(BoardList[0]);
                 Game(BLACK, WHITE);
                 break;
 
             case 6:
-                LoadGame(&BoardList[0]);
+                LoadGame(BoardList[0]);
                 GameAuto();
                 break;
 
@@ -208,7 +234,7 @@ int main(int argc, char** argv)
                 break;
 
             case 8:
-                LoadGame(&BoardList[0]);
+                LoadGame(BoardList[0]);
                 GeneratorTest2();
                 break;
 
@@ -248,6 +274,10 @@ Done:
     FreeBook();
 
     FreeHashTable();
+
+    FreeBoardList();
+
+    FreeMainBoard();
 
     return 0;
 }

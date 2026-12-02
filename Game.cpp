@@ -37,7 +37,7 @@ volatile BOOL StopSearch;
 
 int PrintMode = PRINT_MODE_NORMAL;
 
-void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestScore)
+void PrintSearchInfo(const int Depth, const MoveItem* BestMoves, const int BestScore)
 {
     U64 CurrentTime = Clock();
 
@@ -46,9 +46,9 @@ void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestSc
     int SelDepth = 0;
 
     for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
-        Nodes += SearchDataList[Thread].Nodes;
+        Nodes += SearchDataList[Thread]->Nodes;
 
-        SelDepth = MAX(SelDepth, SearchDataList[Thread].SelDepth);
+        SelDepth = MAX(SelDepth, SearchDataList[Thread]->SelDepth);
     }
 
     TotalTime = CurrentTime - TimeStart;
@@ -86,7 +86,7 @@ void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestSc
         printf(" PV");
     }
 
-    for (int Ply = 0; Ply <= MAX_PLY && BestMoves[Ply].Move; Ply++) {
+    for (int Ply = 0; Ply < MAX_PLY && BestMoves[Ply].Move; Ply++) {
         printf(" %s%s", BoardName[MOVE_FROM(BestMoves[Ply].Move)], BoardName[MOVE_TO(BestMoves[Ply].Move)]);
 
         if (BestMoves[Ply].Type & MOVE_PAWN_PROMOTE) {
@@ -95,19 +95,6 @@ void PrintBestMoves(const int Depth, const MoveItem* BestMoves, const int BestSc
     }
 
     printf("\n");
-}
-
-void SaveBestMoves(MoveItem* BestMoves, const MoveItem BestMove, const MoveItem* TempBestMoves)
-{
-    BestMoves[0] = BestMove;
-
-    for (int Ply = 1; Ply <= MAX_PLY; Ply++) {
-        BestMoves[Ply] = TempBestMoves[Ply - 1];
-
-        if (!BestMoves[Ply].Move) {
-            break;
-        }
-    }
 }
 
 BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem PonderMove, const int BestScore)
@@ -122,13 +109,13 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
 #endif // USE_STATISTIC
 
     for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
-        Nodes += SearchDataList[Thread].Nodes;
+        Nodes += SearchDataList[Thread]->Nodes;
 
 #ifdef USE_STATISTIC
-        HashCount += SearchDataList[Thread].HashCount;
-        EvaluateCount += SearchDataList[Thread].EvaluateCount;
-        CutoffCount += SearchDataList[Thread].CutoffCount;
-        QuiescenceCount += SearchDataList[Thread].QuiescenceCount;
+        HashCount += SearchDataList[Thread]->HashCount;
+        EvaluateCount += SearchDataList[Thread]->EvaluateCount;
+        CutoffCount += SearchDataList[Thread]->CutoffCount;
+        QuiescenceCount += SearchDataList[Thread]->QuiescenceCount;
 #endif // USE_STATISTIC
     }
 
@@ -173,7 +160,7 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
             if (InCheck) { // Checkmate
                 printf("\n");
 
-                if (BoardList[0].CurrentColor == WHITE) {
+                if (BoardList[0]->CurrentColor == WHITE) {
                     printf("0-1 {Black mates}!\n");
                 }
                 else { // BLACK
@@ -190,19 +177,19 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
 
         char NotateMoveStr[16];
 
-        NotateMove(&BoardList[0], BestMove, NotateMoveStr);
+        NotateMove(BoardList[0], BestMove, NotateMoveStr);
 
-        MakeMove(&BoardList[0], BestMove);
+        MakeMove(BoardList[0], BestMove);
 
-        PrintBoard(&BoardList[0]);
+        PrintBoard(BoardList[0]);
 
         printf("\n");
 
-        if (BoardList[0].CurrentColor == WHITE) {
-            printf("%d: ... %s%s", BoardList[0].HalfMoveNumber / 2, BoardName[MOVE_FROM(BestMove.Move)], BoardName[MOVE_TO(BestMove.Move)]);
+        if (BoardList[0]->CurrentColor == WHITE) {
+            printf("%d: ... %s%s", BoardList[0]->HalfMoveNumber / 2, BoardName[MOVE_FROM(BestMove.Move)], BoardName[MOVE_TO(BestMove.Move)]);
         }
         else { // BLACK
-            printf("%d: %s%s", BoardList[0].HalfMoveNumber / 2 + 1, BoardName[MOVE_FROM(BestMove.Move)], BoardName[MOVE_TO(BestMove.Move)]);
+            printf("%d: %s%s", BoardList[0]->HalfMoveNumber / 2 + 1, BoardName[MOVE_FROM(BestMove.Move)], BoardName[MOVE_TO(BestMove.Move)]);
         }
 
         if (BestMove.Type & MOVE_PAWN_PROMOTE) {
@@ -228,7 +215,7 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
         if (BestScore <= -INF + 1 || BestScore >= INF - 1) { // Checkmate
             printf("\n");
 
-            if (BoardList[0].CurrentColor == WHITE) {
+            if (BoardList[0]->CurrentColor == WHITE) {
                 printf("0-1 {Black mates}!\n");
             }
             else { // BLACK
@@ -238,21 +225,21 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
             return FALSE;
         }
 
-        if (IsInsufficientMaterial(&BoardList[0])) {
+        if (IsInsufficientMaterial(BoardList[0])) {
             printf("\n");
             printf("1/2-1/2 {Draw by insufficient mating material}!\n");
 
             return FALSE;
         }
 
-        if (BoardList[0].FiftyMove >= 100) {
+        if (BoardList[0]->FiftyMove >= 100) {
             printf("\n");
             printf("1/2-1/2 {Draw by fifty moves rule}!\n");
 
             return FALSE;
         }
 
-        if (PositionRepeat2(&BoardList[0]) == 2) {
+        if (PositionRepeat2(BoardList[0]) == 2) {
             printf("\n");
             printf("1/2-1/2 {Draw by 3-fold repetition}!\n");
 
@@ -288,14 +275,10 @@ BOOL ComputerMove(void)
 
     StopSearch = FALSE;
 
-    BOOL InCheck = IsInCheck(&BoardList[0], BoardList[0].CurrentColor);
+    BOOL InCheck = IsInCheck(BoardList[0], BoardList[0]->CurrentColor);
 
-    if (GetBookMove(&BoardList[0], &BestMove)) {
+    if (GetBookMove(BoardList[0], &BestMove)) {
         goto Done;
-    }
-
-    for (int Thread = 1; Thread < omp_get_max_threads(); Thread++) { // TODO
-        BoardList[Thread] = BoardList[0];
     }
 
     AddHashStoreIteration();
@@ -308,8 +291,8 @@ BOOL ComputerMove(void)
         BindThread(ThreadId);
 #endif // BIND_THREAD_V1 || BIND_THREAD_V2
 
-        BoardItem* ThreadBoard = &BoardList[ThreadId];
-        SearchDataItem* ThreadSearchData = &SearchDataList[ThreadId];
+        BoardItem* ThreadBoard = BoardList[ThreadId];
+        SearchDataItem* ThreadSearchData = SearchDataList[ThreadId];
 
         ThreadSearchData->Nodes = 0ULL;
 
@@ -341,10 +324,18 @@ BOOL ComputerMove(void)
             if (Depth >= ASPIRATION_WINDOW_START_DEPTH) {
                 int Delta = ASPIRATION_WINDOW_INIT_DELTA;
 
-                int Alpha = MAX((ThreadScore - Delta), -INF);
-                int Beta = MIN((ThreadScore + Delta), INF);
+                int Alpha = ThreadScore - Delta;
+                int Beta = ThreadScore + Delta;
 
-                while (Delta <= INF) {
+                if (Alpha < -2000) {
+                    Alpha = -INF;
+                }
+
+                if (Beta > 2000) {
+                    Beta = INF;
+                }
+
+                while (TRUE) {
                     ThreadScore = Search(ThreadBoard, ThreadSearchData, Alpha, Beta, Depth, 0, ThreadSearchData->BestMoves, TRUE, InCheck, FALSE, 0);
 
                     if (StopSearch) {
@@ -356,10 +347,18 @@ BOOL ComputerMove(void)
                     if (ThreadScore <= Alpha) {
                         Beta = (Alpha + Beta) / 2;
 
-                        Alpha = MAX((ThreadScore - Delta), -INF);
+                        Alpha = ThreadScore - Delta;
+
+                        if (Alpha < -2000) {
+                            Alpha = -INF;
+                        }
                     }
                     else if (ThreadScore >= Beta) {
-                        Beta = MIN((ThreadScore + Delta), INF);
+                        Beta = ThreadScore + Delta;
+
+                        if (Beta > 2000) {
+                            Beta = INF;
+                        }
                     }
                     else { // ThreadScore > Alpha && ThreadScore < Beta
                         break; // while
@@ -380,7 +379,7 @@ BOOL ComputerMove(void)
             if (ThreadId == 0) { // Master thread
                 CompletedDepth = Depth;
 
-                PrintBestMoves(CompletedDepth, ThreadSearchData->BestMoves, ThreadScore);
+                PrintSearchInfo(CompletedDepth, ThreadSearchData->BestMoves, ThreadScore);
 
                 U64 TargetTimeLocal = TargetTime[TimeStep];
 
@@ -430,7 +429,7 @@ void ComputerMoveThread(void* ignored)
 BOOL HumanMove(void)
 {
     while (TRUE) {
-        BOOL InCheck = IsInCheck(&BoardList[0], BoardList[0].CurrentColor);
+        BOOL InCheck = IsInCheck(BoardList[0], BoardList[0]->CurrentColor);
 
         printf("\n");
         printf("Enter move (e2e4, e7e8q, undo, save, exit) %c ", (InCheck ? '!' : '>'));
@@ -443,20 +442,20 @@ BOOL HumanMove(void)
 
         if (
             strcmp(ReadStr, "undo") == 0
-            && BoardList[0].HalfMoveNumber >= 2
-            && BoardList[0].MoveTable[BoardList[0].HalfMoveNumber - 1].Hash
-            && BoardList[0].MoveTable[BoardList[0].HalfMoveNumber - 2].Hash
+            && BoardList[0]->HalfMoveNumber >= 2
+            && BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 1].Hash
+            && BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 2].Hash
         ) {
-            UnmakeMove(&BoardList[0]);
-            UnmakeMove(&BoardList[0]);
+            UnmakeMove(BoardList[0]);
+            UnmakeMove(BoardList[0]);
 
-            PrintBoard(&BoardList[0]);
+            PrintBoard(BoardList[0]);
 
             continue; // Next string
         }
 
         if (strcmp(ReadStr, "save") == 0) {
-            SaveGame(&BoardList[0]);
+            SaveGame(BoardList[0]);
 
             continue; // Next string
         }
@@ -500,31 +499,31 @@ BOOL HumanMove(void)
             MoveItem MoveList[MAX_GEN_MOVES];
 
             GenMoveCount = 0;
-            GenerateAllMoves(&BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
+            GenerateAllMoves(BoardList[0], NULL, NULL, MoveList, &GenMoveCount);
 
             for (int MoveNumber = 0; MoveNumber < GenMoveCount; MoveNumber++) {
                 if (MoveList[MoveNumber].Move == Move) {
                     char NotateMoveStr[16];
 
-                    NotateMove(&BoardList[0], MoveList[MoveNumber], NotateMoveStr);
+                    NotateMove(BoardList[0], MoveList[MoveNumber], NotateMoveStr);
 
-                    MakeMove(&BoardList[0], MoveList[MoveNumber]);
+                    MakeMove(BoardList[0], MoveList[MoveNumber]);
 
-                    if (IsInCheck(&BoardList[0], CHANGE_COLOR(BoardList[0].CurrentColor))) { // Illegal move
-                        UnmakeMove(&BoardList[0]);
+                    if (IsInCheck(BoardList[0], CHANGE_COLOR(BoardList[0]->CurrentColor))) { // Illegal move
+                        UnmakeMove(BoardList[0]);
 
                         break; // for
                     }
 
-                    PrintBoard(&BoardList[0]);
+                    PrintBoard(BoardList[0]);
 
                     printf("\n");
 
-                    if (BoardList[0].CurrentColor == WHITE) {
-                        printf("%d: ... %s%s", BoardList[0].HalfMoveNumber / 2, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
+                    if (BoardList[0]->CurrentColor == WHITE) {
+                        printf("%d: ... %s%s", BoardList[0]->HalfMoveNumber / 2, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
                     }
                     else { // BLACK
-                        printf("%d: %s%s", BoardList[0].HalfMoveNumber / 2 + 1, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
+                        printf("%d: %s%s", BoardList[0]->HalfMoveNumber / 2 + 1, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
                     }
 
                     if (MoveList[MoveNumber].Type & MOVE_PAWN_PROMOTE) {
@@ -533,21 +532,21 @@ BOOL HumanMove(void)
 
                     printf(" (%s)\n", NotateMoveStr);
 
-                    if (IsInsufficientMaterial(&BoardList[0])) {
+                    if (IsInsufficientMaterial(BoardList[0])) {
                         printf("\n");
                         printf("1/2-1/2 {Draw by insufficient mating material}!\n");
 
                         return FALSE;
                     }
 
-                    if (BoardList[0].FiftyMove >= 100) {
+                    if (BoardList[0]->FiftyMove >= 100) {
                         printf("\n");
                         printf("1/2-1/2 {Draw by fifty moves rule}!\n");
 
                         return FALSE;
                     }
 
-                    if (PositionRepeat2(&BoardList[0]) == 2) {
+                    if (PositionRepeat2(BoardList[0]) == 2) {
                         printf("\n");
                         printf("1/2-1/2 {Draw by 3-fold repetition}!\n");
 
@@ -621,22 +620,26 @@ void InputParametrs(void)
     InputThreads = (InputThreads >= 1 && InputThreads <= MaxThreads) ? InputThreads : DEFAULT_THREADS;
 
     omp_set_num_threads(InputThreads);
+
+    InitBoardList();
+
+    CopyMainBoard();
 }
 
 void Game(const int HumanColor, const int ComputerColor)
 {
     InputParametrs();
 
-    PrintBoard(&BoardList[0]);
+    PrintBoard(BoardList[0]);
 
     while (TRUE) {
-        if (BoardList[0].CurrentColor == HumanColor) {
+        if (BoardList[0]->CurrentColor == HumanColor) {
             if (!HumanMove()) {
                 return;
             }
         }
 
-        if (BoardList[0].CurrentColor == ComputerColor) {
+        if (BoardList[0]->CurrentColor == ComputerColor) {
             if (!ComputerMove()) {
                 return;
             }
@@ -648,7 +651,7 @@ void GameAuto(void)
 {
     InputParametrs();
 
-    PrintBoard(&BoardList[0]);
+    PrintBoard(BoardList[0]);
 
     while (TRUE) {
         if (!ComputerMove()) {

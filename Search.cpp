@@ -39,17 +39,6 @@ int RazoringMargin(const int Depth) // Hakkapeliitta
 }
 #endif // RAZORING
 
-U64 Nodes(void)
-{
-    U64 Nodes = 0ULL;
-
-    for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
-        Nodes += SearchDataList[Thread].Nodes;
-    }
-
-    return Nodes;
-}
-
 int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, const int Depth, const int Ply, MoveItem* BestMoves, const BOOL IsPrincipal, const BOOL InCheck, const BOOL UsePruning, const int SkipMove)
 {
     assert(Alpha >= -INF);
@@ -103,14 +92,18 @@ int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, co
             return 0;
         }
 
-        if (
-            Ply > 0
-            && MaxNodes > 0ULL
-            && Nodes() >= MaxNodes
-        ) { // Max. nodes is up
-            StopSearch = TRUE;
+        if (Ply > 0 && MaxNodes > 0ULL) {
+            U64 Nodes = 0ULL;
 
-            return 0;
+            for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+                Nodes += SearchDataList[Thread]->Nodes;
+            }
+
+            if (Nodes >= MaxNodes) { // Max. nodes is up
+                StopSearch = TRUE;
+
+                return 0;
+            }
         }
     }
 
@@ -434,8 +427,7 @@ NextMove:
         LegalMoveCount++;
 
         SearchData->Nodes++;
-
-#ifdef PRINT_CURRENT_MOVE
+/*
         if (omp_get_thread_num() == 0) { // Master thread
             if (Ply == 0 && PrintMode == PRINT_MODE_UCI && (Clock() - TimeStart) >= 3000ULL) {
                 printf("info depth %d currmovenumber %d currmove %s%s", Depth, MoveNumber + 1, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
@@ -447,8 +439,7 @@ NextMove:
                 printf("\n");
             }
         }
-#endif // PRINT_CURRENT_MOVE
-
+*/
         BOOL GiveCheck = IsInCheck(Board, Board->CurrentColor);
 
         int Extension = 0;
@@ -645,7 +636,15 @@ NextMove:
                         }
                     }
 
-                    SaveBestMoves(BestMoves, BestMove, TempBestMoves);
+                    BestMoves[0] = BestMove;
+
+                    for (int Ply2 = 1; Ply2 < MAX_PLY; Ply2++) {
+                        BestMoves[Ply2] = TempBestMoves[Ply2 - 1];
+
+                        if (!BestMoves[Ply2].Move) {
+                            break;
+                        }
+                    }
                 }
 
                 if (IsPrincipal && BestScore < Beta) {
