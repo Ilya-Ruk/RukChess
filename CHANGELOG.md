@@ -1,19 +1,22 @@
 # RukChess change log
 
-## RukChess 4.3.0 (dev)
+## RukChess 4.3.0
 
 1. Disabled pruning in IID
 2. Increased MAX_HEURISTIC_SCORE to 16384
 3. Updated BONUS formula
-4. Changed DEFAULT_HASH_TABLE_SIZE to 256
-5. Changed MAX_PLY to 64
-6. Separated search data from board
-7. New accumulator update code
-8. New AVX2 code
-9. New book file (509842 positions)
-10. Added max. nodes check (and UCI command)
-11. Project updated to Microsoft VS 2026
-12. Corrected the code
+4. Changed DEFAULT_HASH_TABLE_SIZE from 512 to 256
+5. Changed QUANTIZATION_PRECISION_IN from 64 to 32
+6. Changed MIN_BOOK_GAMES from 30 to 25
+7. Separated search data from board
+8. Added dynamic memory allocation for the board and search data
+9. New accumulator update code
+10. New AVX2 code
+11. Added max. nodes check (and UCI command)
+12. Added save best moves in QuiescenceSearch function
+13. New book file (509842 positions)
+14. Project updated to Microsoft VS 2026
+15. Corrected the code
 
 ## RukChess 4.2.0 (11.01.2026)
 
@@ -26,9 +29,9 @@
 ## RukChess 4.1.0 (08.06.2025)
 
 1. Pure shared hash table
-2. Corrected the code
-3. Increased hidden layer from 256 to 512
-4. New neural net "[Net 183, Epoch 111, Hash 0x7342fb032855](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20183/rukchess_111.nnue)"
+2. Increased hidden layer from 256 to 512
+3. New neural net "[Net 183, Epoch 111, Hash 0x7342fb032855](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20183/rukchess_111.nnue)"
+4. Corrected the code
 
 ## RukChess 4.0.2 (15.02.2025)
 
@@ -42,7 +45,7 @@
 
 1. Time control bugfix (https://github.com/Ilya-Ruk/RukChess/issues/5)
 2. Added UCI option ReduceTime
-3. Changed MAX_MOVES_TO_GO from 40 to 25
+3. Changed MAX_MOVES_TO_GO from 40 to 25 (revert in 4.0.2)
 4. Changed DEFAULT_REDUCE_TIME from 150 to 25 milliseconds
 5. Changed time control from 32767 to 4095 nodes
 6. Corrected the code
@@ -67,11 +70,11 @@
 16. NNUE evaluation function is default (deleted the Toga evaluation function with tuning code)
 17. Deleted PVS sorting
 18. Deleted LAST_LAYER_AS_FLOAT
-19. Deleted MCTS
+19. Deleted Monte Carlo tree search
 20. Mate distance pruning after draw conditions and if not root node
 21. Added built-in performance test NNUE
-22. Save best moves only in master thread
-23. Don't save best moves in QuiescenceSearch function
+22. Save best moves only in master thread (revert in 4.0.2)
+23. Don't save best moves in QuiescenceSearch function (revert in 4.3.0)
 24. Changed MAX_THREADS from 128 to 64 (MSVC limit for OpenMP)
 25. Corrected ComputerMove function
 26. Added allocate memory error check
@@ -82,10 +85,10 @@
 31. Null move bugfix
 32. ProbCut bugfix
 33. Corrected singular extension (added condition !SkipMove)
-34. Corrected the code
-35. Reduced hidden layer from 512 to 256
-36. New neural net "[Net 159, Epoch 077, Hash 0x3ba7af1fe396](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20159/rukchess_077.nnue)"
-37. New book file (587604 positions)
+34. Reduced hidden layer from 512 to 256 (revert in 4.1.0)
+35. New neural net "[Net 159, Epoch 077, Hash 0x3ba7af1fe396](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20159/rukchess_077.nnue)"
+36. New book file (587604 positions)
+37. Corrected the code
 
 ## RukChess 3.0.19 (08.05.2024)
 
@@ -95,14 +98,14 @@
 ## RukChess 3.0.18 (16.12.2023)
 
 1. Added optimization for speed
-2. Corrected the code
-3. Deleted QUIESCENCE_CHECK_EXTENSION_EXTENDED (not used)
-4. Converted some C++ code to C
-5. Project updated to Microsoft VS 2022
-6. Deleted IIR (not used)
-7. Added the ability to specify the name of the NNUE file in a parameter to the program
-8. New neural net "[Net 122, Epoch 081, Hash 0x7cf57d4dc994](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20122/rukchess_081.nnue)"
-9. New book file (378640 positions)
+2. Deleted QUIESCENCE_CHECK_EXTENSION_EXTENDED (not used)
+3. Converted some C++ code to C
+4. Deleted IIR (not used)
+5. Added the ability to specify the name of the NNUE file in a parameter to the program
+6. New neural net "[Net 122, Epoch 081, Hash 0x7cf57d4dc994](https://github.com/Ilya-Ruk/RukChessNets/blob/master/Nets%20122/rukchess_081.nnue)"
+7. New book file (378640 positions)
+8. Project updated to Microsoft VS 2022
+9. Corrected the code
 
 ## RukChess 3.0.17 (17.11.2023)
 
@@ -113,7 +116,7 @@
 
 ## RukChess 3.0.16 (23.10.2023)
 
-1. Changed QUANTIZATION_PRECISION_IN from 32 to 64
+1. Changed QUANTIZATION_PRECISION_IN from 32 to 64 (revert in 4.3.0)
 2. Changed type of OutputBias from I16 to I32
 3. Multipling OutputBias by QUANTIZATION_PRECISION_IN in ReadNetwork
 4. Added search algorithm name to program name
@@ -190,7 +193,7 @@ Optimized NNUE2
 
 ## RukChess 3.0.1 (03.10.2022)
 
-1. Optimized SEE
+1. Optimized SEE (revert in 3.0.13)
 2. Optimized search
 3. Fixed bug in LazySMP
 4. Added README.md
