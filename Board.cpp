@@ -6,6 +6,7 @@
 
 #include "BitBoard.h"
 #include "Def.h"
+#include "Game.h"
 #include "Gen.h"
 #include "Hash.h"
 #include "Move.h"
@@ -68,12 +69,10 @@ int LateMoveReductionTable[64][64]; // [LMR depth][Move number]
 
 BOOL InitMainBoard(void)
 {
-    FreeMainBoard(); // The main board may have been initialized earlier
-
     BoardList[0] = (BoardItem*)_aligned_malloc(sizeof(BoardItem), 64);
 
     if (BoardList[0] == NULL) { // Allocate memory error
-        printf("Allocate memory to board list error!\n");
+        printf("Allocate memory to main board error!\n");
 
         return FALSE;
     }
@@ -83,7 +82,7 @@ BOOL InitMainBoard(void)
     SearchDataList[0] = (SearchDataItem*)_aligned_malloc(sizeof(SearchDataItem), 64);
 
     if (SearchDataList[0] == NULL) { // Allocate memory error
-        printf("Allocate memory to search data list error!\n");
+        printf("Allocate memory to main search data error!\n");
 
         return FALSE;
     }
@@ -112,11 +111,11 @@ BOOL InitBoardList(void)
 {
     FreeBoardList(); // The board list may have been initialized earlier
 
-    for (int Thread = 1; Thread < omp_get_max_threads(); Thread++) {
+    for (int Thread = 1; Thread < MaxThreads; Thread++) {
         BoardList[Thread] = (BoardItem*)_aligned_malloc(sizeof(BoardItem), 64);
 
         if (BoardList[Thread] == NULL) { // Allocate memory error
-            printf("Allocate memory to board list error!\n");
+            printf("Allocate memory to board error!\n");
 
             return FALSE;
         }
@@ -126,7 +125,7 @@ BOOL InitBoardList(void)
         SearchDataList[Thread] = (SearchDataItem*)_aligned_malloc(sizeof(SearchDataItem), 64);
 
         if (SearchDataList[Thread] == NULL) { // Allocate memory error
-            printf("Allocate memory to search data list error!\n");
+            printf("Allocate memory to search data error!\n");
 
             return FALSE;
         }
@@ -156,7 +155,7 @@ void FreeBoardList(void)
 
 void CopyMainBoard(void)
 {
-    for (int Thread = 1; Thread < omp_get_max_threads(); Thread++) {
+    for (int Thread = 1; Thread < MaxThreads; Thread++) {
         memcpy(BoardList[Thread], BoardList[0], sizeof(BoardItem));
     }
 }
@@ -718,6 +717,10 @@ int SetFen(BoardItem* Board, const char* Fen)
     // Initialize accumulator
 
     InitAccumulator(Board);
+
+    // Copy main board
+
+    CopyMainBoard();
 
     return (int)(Part - Fen);
 }

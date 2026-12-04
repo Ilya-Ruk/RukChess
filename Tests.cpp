@@ -509,8 +509,6 @@ void GeneratorTest2(void)
 
 void Tests(const char* Tests[], const int TestCount)
 {
-    InputParametrs();
-
     int TestPassedCount = 0;
 
     PrintMode = PRINT_MODE_TESTS;
@@ -577,8 +575,6 @@ void WinAtChessTest(void)
 
 void SearchPerformanceTest(void)
 {
-    InputParametrs();
-
     printf("\n");
     printf("Max. cycles (min. 1): ");
 
@@ -618,7 +614,7 @@ void SearchPerformanceTest(void)
 
             U64 Nodes = 0ULL;
 
-            for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+            for (int Thread = 0; Thread < MaxThreads; Thread++) {
                 Nodes += SearchDataList[Thread]->Nodes;
             }
 

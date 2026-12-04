@@ -29,14 +29,14 @@ int main(int argc, char** argv)
     */
     omp_set_dynamic(0);
 
-    MaxThreads = omp_get_max_threads(); // Save hardware max. threads
-    MaxThreads = MIN(MaxThreads, MAX_THREADS);
+    HardwareMaxThreads = omp_get_max_threads(); // Save hardware max. threads
+    HardwareMaxThreads = MIN(HardwareMaxThreads, MAX_THREADS);
 
-    omp_set_num_threads(DEFAULT_THREADS);
+    MaxThreads = DEFAULT_THREADS;
 
     printf("\n");
-    printf("Max. threads %d\n", MaxThreads);
-    printf("Threads %d\n", DEFAULT_THREADS);
+    printf("Max. threads %d\n", HardwareMaxThreads);
+    printf("Threads %d\n", MaxThreads);
 
     // Initialize main board
 
@@ -200,31 +200,37 @@ int main(int argc, char** argv)
 
         switch (Choice) {
             case 1:
+                InputParametrs();
                 SetFen(BoardList[0], StartFen);
                 Game(WHITE, BLACK);
                 break;
 
             case 2:
+                InputParametrs();
                 SetFen(BoardList[0], StartFen);
                 Game(BLACK, WHITE);
                 break;
 
             case 3:
+                InputParametrs();
                 SetFen(BoardList[0], StartFen);
                 GameAuto();
                 break;
 
             case 4:
+                InputParametrs();
                 LoadGame(BoardList[0]);
                 Game(WHITE, BLACK);
                 break;
 
             case 5:
+                InputParametrs();
                 LoadGame(BoardList[0]);
                 Game(BLACK, WHITE);
                 break;
 
             case 6:
+                InputParametrs();
                 LoadGame(BoardList[0]);
                 GameAuto();
                 break;
@@ -239,14 +245,17 @@ int main(int argc, char** argv)
                 break;
 
             case 9:
+                InputParametrs();
                 BratkoKopecTest();
                 break;
 
             case 10:
+                InputParametrs();
                 WinAtChessTest();
                 break;
 
             case 11:
+                InputParametrs();
                 SearchPerformanceTest();
                 break;
 

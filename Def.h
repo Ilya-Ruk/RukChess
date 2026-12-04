@@ -110,7 +110,7 @@
 #define HIDDEN_DIMENSION                        512
 #define OUTPUT_DIMENSION                        1
 
-#define QUANTIZATION_PRECISION_IN               64
+#define QUANTIZATION_PRECISION_IN               32
 #define QUANTIZATION_PRECISION_OUT              512
 
 #endif // !DEF_H

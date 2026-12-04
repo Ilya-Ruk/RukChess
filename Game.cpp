@@ -15,6 +15,8 @@
 #include "Types.h"
 #include "Utils.h"
 
+int HardwareMaxThreads;
+
 int MaxDepth;
 U64 MaxNodes;
 U64 MaxTime;
@@ -45,7 +47,7 @@ void PrintSearchInfo(const int Depth, const MoveItem* BestMoves, const int BestS
 
     int SelDepth = 0;
 
-    for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+    for (int Thread = 0; Thread < MaxThreads; Thread++) {
         Nodes += SearchDataList[Thread]->Nodes;
 
         SelDepth = MAX(SelDepth, SearchDataList[Thread]->SelDepth);
@@ -108,7 +110,7 @@ BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem Pon
     U64 QuiescenceCount = 0ULL;
 #endif // USE_STATISTIC
 
-    for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+    for (int Thread = 0; Thread < MaxThreads; Thread++) {
         Nodes += SearchDataList[Thread]->Nodes;
 
 #ifdef USE_STATISTIC
@@ -283,7 +285,7 @@ BOOL ComputerMove(void)
 
     AddHashStoreIteration();
 
-#pragma omp parallel
+#pragma omp parallel num_threads(MaxThreads)
     {
         int ThreadId = omp_get_thread_num();
 
@@ -292,6 +294,9 @@ BOOL ComputerMove(void)
 #endif // BIND_THREAD_V1 || BIND_THREAD_V2
 
         BoardItem* ThreadBoard = BoardList[ThreadId];
+
+        ThreadBoard->ThreadId = ThreadId;
+
         SearchDataItem* ThreadSearchData = SearchDataList[ThreadId];
 
         ThreadSearchData->Nodes = 0ULL;
@@ -562,6 +567,8 @@ BOOL HumanMove(void)
 
 void InputParametrs(void)
 {
+    // Max. depth
+
     printf("\n");
     printf("Max. depth (min. 1 max. %d; 0 - %d): ", MAX_PLY, MAX_PLY);
 
@@ -571,6 +578,8 @@ void InputParametrs(void)
 
     MaxDepth = (InputDepth >= 1 && InputDepth <= MAX_PLY) ? InputDepth : MAX_PLY;
 
+    // Max. nodes
+
     printf("Max. nodes (min. 1; 0 - No limit): ");
 
     int InputNodes;
@@ -578,6 +587,8 @@ void InputParametrs(void)
     scanf_s("%d", &InputNodes);
 
     MaxNodes = InputNodes >= 1 ? (U64)InputNodes : 0ULL;
+
+    // Max. time, time for move and target time
 
     printf("Max. time (min. 1; 0 - No limit), sec.: ");
 
@@ -601,6 +612,8 @@ void InputParametrs(void)
 
     memset(TargetTime, 0, sizeof(TargetTime));
 
+    // Hash table size
+
     printf("Hash table size (min. 1 max. %d; 0 - %d), Mb: ", MAX_HASH_TABLE_SIZE, DEFAULT_HASH_TABLE_SIZE);
 
     int InputHashSize;
@@ -611,15 +624,15 @@ void InputParametrs(void)
 
     InitHashTable(InputHashSize);
 
-    printf("Threads (min. 1 max. %d; 0 - %d): ", MaxThreads, DEFAULT_THREADS);
+    // Max. threads
+
+    printf("Threads (min. 1 max. %d; 0 - %d): ", HardwareMaxThreads, DEFAULT_THREADS);
 
     int InputThreads;
 
     scanf_s("%d", &InputThreads);
 
-    InputThreads = (InputThreads >= 1 && InputThreads <= MaxThreads) ? InputThreads : DEFAULT_THREADS;
-
-    omp_set_num_threads(InputThreads);
+    MaxThreads = (InputThreads >= 1 && InputThreads <= HardwareMaxThreads) ? InputThreads : DEFAULT_THREADS;
 
     InitBoardList();
 
@@ -628,8 +641,6 @@ void InputParametrs(void)
 
 void Game(const int HumanColor, const int ComputerColor)
 {
-    InputParametrs();
-
     PrintBoard(BoardList[0]);
 
     while (TRUE) {
@@ -649,8 +660,6 @@ void Game(const int HumanColor, const int ComputerColor)
 
 void GameAuto(void)
 {
-    InputParametrs();
-
     PrintBoard(BoardList[0]);
 
     while (TRUE) {

@@ -24,7 +24,7 @@ void UCI(void)
     printf("id author %s\n", AUTHOR);
 
     printf("option name Hash type spin default %d min %d max %d\n", DEFAULT_HASH_TABLE_SIZE, 1, MAX_HASH_TABLE_SIZE);
-    printf("option name Threads type spin default %d min %d max %d\n", DEFAULT_THREADS, 1, MaxThreads);
+    printf("option name Threads type spin default %d min %d max %d\n", DEFAULT_THREADS, 1, HardwareMaxThreads);
     printf("option name BookFile type string default %s\n", DEFAULT_BOOK_FILE_NAME);
     printf("option name NnueFile type string default %s\n", DEFAULT_NNUE_FILE_NAME);
     printf("option name ReduceTime type spin default %d min %d max %d\n", DEFAULT_REDUCE_TIME, 1, MAX_REDUCE_TIME);
@@ -51,6 +51,7 @@ void UCI(void)
             Part += 26;
 
             int HashSize = atoi(Part);
+
             HashSize = (HashSize >= 1 && HashSize <= MAX_HASH_TABLE_SIZE) ? HashSize : DEFAULT_HASH_TABLE_SIZE;
 
             InitHashTable(HashSize);
@@ -59,9 +60,8 @@ void UCI(void)
             Part += 29;
 
             int Threads = atoi(Part);
-            Threads = (Threads >= 1 && Threads <= MaxThreads) ? Threads : DEFAULT_THREADS;
 
-            omp_set_num_threads(Threads);
+            MaxThreads = (Threads >= 1 && Threads <= HardwareMaxThreads) ? Threads : DEFAULT_THREADS;
 
             InitBoardList();
 
@@ -99,6 +99,7 @@ void UCI(void)
             Part += 32;
 
             ReduceTime = (U64)atoi(Part);
+
             ReduceTime = (ReduceTime >= 1ULL && ReduceTime <= (U64)MAX_REDUCE_TIME) ? ReduceTime : (U64)DEFAULT_REDUCE_TIME;
         }
         else if (strncmp(Part, "position ", 9) == 0) {

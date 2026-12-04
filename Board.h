@@ -156,6 +156,8 @@ typedef struct {
 } AccumulatorItem;
 
 typedef struct {
+    int ThreadId;
+
     int Pieces[64]; // (Color << 3) | Piece
     int CurrentColor;
     int CastleFlags;

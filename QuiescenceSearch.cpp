@@ -16,7 +16,7 @@
 #include "Types.h"
 #include "Utils.h"
 
-int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, const int Depth, const int Ply, const BOOL IsPrincipal, const BOOL InCheck)
+int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, const int Depth, const int Ply, MoveItem* BestMoves, const BOOL IsPrincipal, const BOOL InCheck)
 {
     assert(Alpha >= -INF);
     assert(Beta <= INF);
@@ -32,6 +32,8 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
 #endif // QUIESCENCE_USE_CHECK
 
     MoveItem BestMove = (MoveItem){ 0, 0, 0 };
+
+    MoveItem TempBestMoves[MAX_PLY];
 
     int HashScore = -INF;
     int HashStaticScore = -INF;
@@ -51,7 +53,7 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
     SearchData->QuiescenceCount++;
 #endif // USE_STATISTIC
 
-    if (omp_get_thread_num() == 0) { // Master thread
+    if (Board->ThreadId == 0) { // Master thread
         if (
             CompletedDepth >= MIN_SEARCH_DEPTH
             && (SearchData->Nodes & 4095) == 0
@@ -66,7 +68,7 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
         if (MaxNodes > 0ULL) {
             U64 Nodes = 0ULL;
 
-            for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+            for (int Thread = 0; Thread < MaxThreads; Thread++) {
                 Nodes += SearchDataList[Thread]->Nodes;
             }
 
@@ -217,7 +219,9 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
 
         BOOL GiveCheck = IsInCheck(Board, Board->CurrentColor);
 
-        Score = -QuiescenceSearch(Board, SearchData, -Beta, -Alpha, Depth - 1, Ply + 1, IsPrincipal, GiveCheck);
+        TempBestMoves[0] = (MoveItem){ 0, 0, 0 }; // End of move list
+
+        Score = -QuiescenceSearch(Board, SearchData, -Beta, -Alpha, Depth - 1, Ply + 1, TempBestMoves, IsPrincipal, GiveCheck);
 
         UnmakeMove(Board);
 
@@ -230,6 +234,18 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
 
             if (BestScore > Alpha) {
                 BestMove = MoveList[MoveNumber];
+
+                if (IsPrincipal) {
+                    BestMoves[0] = BestMove;
+
+                    for (int Ply2 = 1; Ply2 < MAX_PLY; Ply2++) {
+                        BestMoves[Ply2] = TempBestMoves[Ply2 - 1];
+
+                        if (!BestMoves[Ply2].Move) {
+                            break;
+                        }
+                    }
+                }
 
                 if (IsPrincipal && BestScore < Beta) {
                     Alpha = BestScore;

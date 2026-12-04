@@ -76,10 +76,10 @@ int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, co
     int* CMH_Pointer[2];
 
     if (Depth <= 0) {
-        return QuiescenceSearch(Board, SearchData, Alpha, Beta, 0, Ply, IsPrincipal, InCheck);
+        return QuiescenceSearch(Board, SearchData, Alpha, Beta, 0, Ply, BestMoves, IsPrincipal, InCheck);
     }
 
-    if (omp_get_thread_num() == 0) { // Master thread
+    if (Board->ThreadId == 0) { // Master thread
         if (
             Ply > 0
             && CompletedDepth >= MIN_SEARCH_DEPTH
@@ -95,7 +95,7 @@ int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, co
         if (Ply > 0 && MaxNodes > 0ULL) {
             U64 Nodes = 0ULL;
 
-            for (int Thread = 0; Thread < omp_get_max_threads(); Thread++) {
+            for (int Thread = 0; Thread < MaxThreads; Thread++) {
                 Nodes += SearchDataList[Thread]->Nodes;
             }
 
@@ -237,7 +237,9 @@ int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, co
             int RazoringAlpha = Alpha - RazoringMargin(Depth);
 
             // Zero window quiescence search
-            Score = QuiescenceSearch(Board, SearchData, RazoringAlpha, RazoringAlpha + 1, 0, Ply, FALSE, FALSE);
+            TempBestMoves[0] = (MoveItem){ 0, 0, 0 }; // End of move list
+
+            Score = QuiescenceSearch(Board, SearchData, RazoringAlpha, RazoringAlpha + 1, 0, Ply, TempBestMoves, FALSE, FALSE);
 
             if (StopSearch) {
                 return 0;
@@ -324,7 +326,9 @@ int Search(BoardItem* Board, SearchDataItem* SearchData, int Alpha, int Beta, co
                 BOOL GiveCheck = IsInCheck(Board, Board->CurrentColor);
 
                 // Zero window quiescence search
-                Score = -QuiescenceSearch(Board, SearchData, -BetaCut, -BetaCut + 1, 0, Ply + 1, FALSE, GiveCheck);
+                TempBestMoves[0] = (MoveItem){ 0, 0, 0 }; // End of move list
+
+                Score = -QuiescenceSearch(Board, SearchData, -BetaCut, -BetaCut + 1, 0, Ply + 1, TempBestMoves, FALSE, GiveCheck);
 
                 if (Score >= BetaCut) {
                     // Zero window search for reduced depth
@@ -428,7 +432,7 @@ NextMove:
 
         SearchData->Nodes++;
 /*
-        if (omp_get_thread_num() == 0) { // Master thread
+        if (Board->ThreadId == 0) { // Master thread
             if (Ply == 0 && PrintMode == PRINT_MODE_UCI && (Clock() - TimeStart) >= 3000ULL) {
                 printf("info depth %d currmovenumber %d currmove %s%s", Depth, MoveNumber + 1, BoardName[MOVE_FROM(MoveList[MoveNumber].Move)], BoardName[MOVE_TO(MoveList[MoveNumber].Move)]);
 
@@ -623,7 +627,7 @@ NextMove:
                 BestMove = MoveList[MoveNumber];
 
                 if (IsPrincipal) {
-                    if (omp_get_thread_num() == 0) { // Master thread
+                    if (Board->ThreadId == 0) { // Master thread
                         if (Ply == 0) { // Root node
                             if (BestMove.Move == BestMoves[0].Move) { // Move not changed
                                 if (TimeStep > 0) {

@@ -13,6 +13,8 @@
 #define PRINT_MODE_UCI      1
 #define PRINT_MODE_TESTS    2
 
+extern int HardwareMaxThreads;
+
 extern int MaxDepth;
 extern U64 MaxNodes;
 extern U64 MaxTime;
