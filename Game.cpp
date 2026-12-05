@@ -99,7 +99,7 @@ void PrintSearchInfo(const int Depth, const MoveItem* BestMoves, const int BestS
     printf("\n");
 }
 
-BOOL PrintResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem PonderMove, const int BestScore)
+BOOL PrintSearchResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem PonderMove, const int BestScore)
 {
     U64 Nodes = 0ULL;
 
@@ -421,7 +421,7 @@ Done:
     TimeStop = Clock();
     TotalTime = TimeStop - TimeStart;
 
-    return PrintResult(InCheck, BestMove, PonderMove, BestScore);
+    return PrintSearchResult(InCheck, BestMove, PonderMove, BestScore);
 }
 
 void ComputerMoveThread(void* ignored)

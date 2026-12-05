@@ -54,28 +54,25 @@ int QuiescenceSearch(BoardItem* Board, SearchDataItem* SearchData, int Alpha, in
 #endif // USE_STATISTIC
 
     if (Board->ThreadId == 0) { // Master thread
-        if (
-            CompletedDepth >= MIN_SEARCH_DEPTH
-            && (SearchData->Nodes & 4095) == 0
-            && TimeStop > 0ULL
-            && Clock() >= TimeStop
-        ) { // Max. time is up
-            StopSearch = TRUE;
-
-            return 0;
-        }
-
-        if (MaxNodes > 0ULL) {
-            U64 Nodes = 0ULL;
-
-            for (int Thread = 0; Thread < MaxThreads; Thread++) {
-                Nodes += SearchDataList[Thread]->Nodes;
-            }
-
-            if (Nodes >= MaxNodes) { // Max. nodes is up
+        if (CompletedDepth >= MIN_SEARCH_DEPTH && (SearchData->Nodes & 4095) == 0) {
+            if (TimeStop > 0ULL && Clock() >= TimeStop) { // Max. time is up
                 StopSearch = TRUE;
 
                 return 0;
+            }
+
+            if (MaxNodes > 0ULL) {
+                U64 Nodes = 0ULL;
+
+                for (int Thread = 0; Thread < MaxThreads; Thread++) {
+                    Nodes += SearchDataList[Thread]->Nodes;
+                }
+
+                if (Nodes >= MaxNodes) { // Max. nodes is up
+                    StopSearch = TRUE;
+
+                    return 0;
+                }
             }
         }
     }
