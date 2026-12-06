@@ -14,9 +14,10 @@
 10. New AVX2 code
 11. Added max. nodes check (and UCI command)
 12. Added save best moves in QuiescenceSearch function
-13. New book file (509842 positions)
-14. Project updated to Microsoft VS 2026
-15. Corrected the code
+13. New time management
+14. New book file (509842 positions)
+15. Project updated to Microsoft VS 2026
+16. Corrected the code
 
 ## RukChess 4.2.0 (11.01.2026)
 
