@@ -22,13 +22,10 @@ extern int MaxThreads;
 
 extern U64 ReduceTime;
 
-extern U64 TimeForMove;
-
 extern U64 TimeStart;
 extern U64 TimeStop;
 extern U64 TotalTime;
 
-extern int TimeStep;
 extern U64 TargetTime[MAX_TIME_STEPS];
 
 extern int CompletedDepth;

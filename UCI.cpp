@@ -225,12 +225,8 @@ void UCI(void)
             int MovesToGo = 0;
 
             MaxDepth = 0;
-
             MaxNodes = 0ULL;
-
             MaxTime = 0ULL;
-
-            TimeForMove = 0ULL;
 
             memset(TargetTime, 0, sizeof(TargetTime));
 
@@ -307,49 +303,35 @@ void UCI(void)
 
             if (MaxTime == 0ULL) {
                 if (BoardList[0]->CurrentColor == WHITE && WTime > 0ULL) {
-                    if (WTime > ReduceTime) {
-                        MaxTime = WTime - ReduceTime;
-                    }
-                    else {
-                        MaxTime = 1ULL;
-                    }
+                    U64 AvailableTime = (WTime > ReduceTime) ? (WTime - ReduceTime) : 1ULL;
+                    U64 BaseTime = AvailableTime / (U64)MovesToGo;
 
-                    TimeForMove = (MaxTime / (U64)MovesToGo) + WInc;
+                    MaxTime = MIN((AvailableTime / (U64)MIN(MovesToGo, MAX_TIME_MOVES_TO_GO)) + WInc, AvailableTime);
 
                     for (int Step = 0; Step < MAX_TIME_STEPS; Step++) {
                         double Ratio = MIN_TIME_RATIO + Step * (MAX_TIME_RATIO - MIN_TIME_RATIO) / (MAX_TIME_STEPS - 1);
 
-                        TargetTime[Step] = MIN((U64)(Ratio * (double)TimeForMove), MaxTime);
+                        TargetTime[Step] = MIN((U64)(Ratio * (double)BaseTime) + WInc, AvailableTime);
                     }
-
-                    MaxTime = MIN(((MaxTime / (U64)MIN(MovesToGo, MAX_TIME_MOVES_TO_GO)) + WInc), MaxTime);
                 }
                 else if (BoardList[0]->CurrentColor == BLACK && BTime > 0ULL) {
-                    if (BTime > ReduceTime) {
-                        MaxTime = BTime - ReduceTime;
-                    }
-                    else {
-                        MaxTime = 1ULL;
-                    }
+                    U64 AvailableTime = (BTime > ReduceTime) ? (BTime - ReduceTime) : 1ULL;
+                    U64 BaseTime = AvailableTime / (U64)MovesToGo;
 
-                    TimeForMove = (MaxTime / (U64)MovesToGo) + BInc;
+                    MaxTime = MIN((AvailableTime / (U64)MIN(MovesToGo, MAX_TIME_MOVES_TO_GO)) + BInc, AvailableTime);
 
                     for (int Step = 0; Step < MAX_TIME_STEPS; Step++) {
                         double Ratio = MIN_TIME_RATIO + Step * (MAX_TIME_RATIO - MIN_TIME_RATIO) / (MAX_TIME_STEPS - 1);
 
-                        TargetTime[Step] = MIN((U64)(Ratio * (double)TimeForMove), MaxTime);
+                        TargetTime[Step] = MIN((U64)(Ratio * (double)BaseTime) + BInc, AvailableTime);
                     }
-
-                    MaxTime = MIN(((MaxTime / (U64)MIN(MovesToGo, MAX_TIME_MOVES_TO_GO)) + BInc), MaxTime);
+                }
+                else { // WTime == 0ULL && BTime == 0ULL
+                    MaxTime = 1ULL;
                 }
             }
             else { // MaxTime > 0ULL
-                if (MaxTime > ReduceTime) {
-                    MaxTime -= ReduceTime;
-                }
-                else {
-                    MaxTime = 1ULL;
-                }
+                MaxTime = (MaxTime > ReduceTime) ? (MaxTime - ReduceTime) : 1ULL;
             }
 
             if (!IsHashTableInitialized()) {

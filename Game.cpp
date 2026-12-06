@@ -24,13 +24,10 @@ int MaxThreads;
 
 U64 ReduceTime = (U64)DEFAULT_REDUCE_TIME;
 
-U64 TimeForMove;
-
 U64 TimeStart;
 U64 TimeStop;
 U64 TotalTime;
 
-int TimeStep;
 U64 TargetTime[MAX_TIME_STEPS];
 
 int CompletedDepth;
@@ -39,7 +36,7 @@ volatile BOOL StopSearch;
 
 int PrintMode = PRINT_MODE_NORMAL;
 
-void PrintSearchInfo(const int Depth, const MoveItem* BestMoves, const int BestScore)
+void PrintSearchInfo(const int Depth, const int BestScore, const MoveItem* BestMoves)
 {
     U64 CurrentTime = Clock();
 
@@ -99,7 +96,7 @@ void PrintSearchInfo(const int Depth, const MoveItem* BestMoves, const int BestS
     printf("\n");
 }
 
-BOOL PrintSearchResult(const BOOL InCheck, const MoveItem BestMove, const MoveItem PonderMove, const int BestScore)
+BOOL PrintSearchResult(const BOOL InCheck, const int BestScore, const MoveItem BestMove, const MoveItem PonderMove)
 {
     U64 Nodes = 0ULL;
 
@@ -257,6 +254,8 @@ BOOL PrintSearchResult(const BOOL InCheck, const MoveItem BestMove, const MoveIt
 
 BOOL ComputerMove(void)
 {
+    BOOL InCheck = IsInCheck(BoardList[0], BoardList[0]->CurrentColor);
+
     int BestScore = 0;
 
     MoveItem BestMove = (MoveItem){ 0, 0, 0 };
@@ -271,19 +270,17 @@ BOOL ComputerMove(void)
         TimeStop = 0ULL;
     }
 
-    TimeStep = 0;
-
     CompletedDepth = 0;
 
     StopSearch = FALSE;
 
-    BOOL InCheck = IsInCheck(BoardList[0], BoardList[0]->CurrentColor);
+    int TimeStep = 0;
+
+    AddHashStoreIteration();
 
     if (GetBookMove(BoardList[0], &BestMove)) {
         goto Done;
     }
-
-    AddHashStoreIteration();
 
 #pragma omp parallel num_threads(MaxThreads)
     {
@@ -384,11 +381,22 @@ BOOL ComputerMove(void)
             if (ThreadId == 0) { // Master thread
                 CompletedDepth = Depth;
 
-                PrintSearchInfo(CompletedDepth, ThreadSearchData->BestMoves, ThreadScore);
+                PrintSearchInfo(CompletedDepth, ThreadScore, ThreadSearchData->BestMoves);
+
+                if (CompletedDepth >= MIN_SEARCH_DEPTH) {
+                    if (BestMove.Move == ThreadSearchData->BestMoves[0].Move) { // Move not changed
+                        if (TimeStep > 0) {
+                            TimeStep--;
+                        }
+                    }
+                    else { // Move changed
+                        TimeStep = MAX_TIME_STEPS - 1;
+                    }
+                }
 
                 U64 TargetTimeLocal = TargetTime[TimeStep];
 
-                if (TargetTimeLocal > 0ULL && BestScore > ThreadScore) {
+                if (TargetTimeLocal > 0ULL && CompletedDepth >= MIN_SEARCH_DEPTH && BestScore > ThreadScore) {
                     TargetTimeLocal = (U64)((double)TargetTimeLocal * MIN((1.0 + (double)(BestScore - ThreadScore) / 80.0), 2.0));
                 }
 
@@ -421,7 +429,7 @@ Done:
     TimeStop = Clock();
     TotalTime = TimeStop - TimeStart;
 
-    return PrintSearchResult(InCheck, BestMove, PonderMove, BestScore);
+    return PrintSearchResult(InCheck, BestScore, BestMove, PonderMove);
 }
 
 void ComputerMoveThread(void* ignored)
@@ -596,19 +604,11 @@ void InputParametrs(void)
 
     scanf_s("%d", &InputMaxTime);
 
-    MaxTime = InputMaxTime >= 1 ? (U64)InputMaxTime : 0ULL;
-    MaxTime *= 1000ULL;
+    MaxTime = (InputMaxTime >= 1) ? ((U64)InputMaxTime * 1000ULL) : 0ULL;
 
     if (MaxTime > 0ULL) {
-        if (MaxTime > ReduceTime) {
-            MaxTime -= ReduceTime;
-        }
-        else {
-            MaxTime = 1ULL;
-        }
+        MaxTime = (MaxTime > ReduceTime) ? (MaxTime - ReduceTime) : 1ULL;
     }
-
-    TimeForMove = 0ULL;
 
     memset(TargetTime, 0, sizeof(TargetTime));
 

@@ -623,19 +623,6 @@ NextMove:
                 BestMove = MoveList[MoveNumber];
 
                 if (IsPrincipal) {
-                    if (Board->ThreadId == 0) { // Master thread
-                        if (Ply == 0) { // Root node
-                            if (BestMove.Move == BestMoves[0].Move) { // Move not changed
-                                if (TimeStep > 0) {
-                                    TimeStep--;
-                                }
-                            }
-                            else { // Move changed
-                                TimeStep = MAX_TIME_STEPS - 1;
-                            }
-                        }
-                    }
-
                     BestMoves[0] = BestMove;
 
                     for (int Ply2 = 1; Ply2 < MAX_PLY; Ply2++) {
