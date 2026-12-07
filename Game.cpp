@@ -596,7 +596,7 @@ void InputParametrs(void)
 
     MaxNodes = InputNodes >= 1 ? (U64)InputNodes : 0ULL;
 
-    // Max. time, time for move and target time
+    // Max. time and target time
 
     printf("Max. time (min. 1; 0 - No limit), sec.: ");
 
@@ -636,7 +636,7 @@ void InputParametrs(void)
 
     InitBoardList();
 
-    CopyMainBoard();
+    CopyMainBoard(); // TODO
 }
 
 void Game(const int HumanColor, const int ComputerColor)
