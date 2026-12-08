@@ -8,13 +8,13 @@
 4. Changed DEFAULT_HASH_TABLE_SIZE from 512 to 256
 5. Changed QUANTIZATION_PRECISION_IN from 64 to 32
 6. Changed MIN_BOOK_GAMES from 30 to 25
-7. Separated search data from board
+7. Separated search data from the board
 8. Added dynamic memory allocation for the board and search data
-9. New accumulator update code
-10. New AVX2 code
+9. Accumulator update on demand
+10. Optimized AVX2 code
 11. Added max. nodes check (and UCI command)
 12. Added save best moves in QuiescenceSearch function
-13. New time management
+13. Corrected time management system
 14. New book file (509842 positions)
 15. Project updated to Microsoft VS 2026
 16. Corrected the code
