@@ -635,8 +635,6 @@ void InputParametrs(void)
     MaxThreads = (InputThreads >= 1 && InputThreads <= HardwareMaxThreads) ? InputThreads : DEFAULT_THREADS;
 
     InitBoardList();
-
-    CopyMainBoard(); // TODO
 }
 
 void Game(const int HumanColor, const int ComputerColor)
