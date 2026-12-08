@@ -28,6 +28,7 @@ void UCI(void)
     printf("option name BookFile type string default %s\n", DEFAULT_BOOK_FILE_NAME);
     printf("option name NnueFile type string default %s\n", DEFAULT_NNUE_FILE_NAME);
     printf("option name ReduceTime type spin default %d min %d max %d\n", DEFAULT_REDUCE_TIME, 1, MAX_REDUCE_TIME);
+    printf("option name ClearHash type button\n");
 
     SetFen(BoardList[0], StartFen);
 
@@ -101,6 +102,11 @@ void UCI(void)
             ReduceTime = (U64)atoi(Part);
 
             ReduceTime = (ReduceTime >= 1ULL && ReduceTime <= (U64)MAX_REDUCE_TIME) ? ReduceTime : (U64)DEFAULT_REDUCE_TIME;
+        }
+        else if (strncmp(Part, "setoption name ClearHash", 24) == 0) {
+            Part += 24;
+
+            ClearHashTable();
         }
         else if (strncmp(Part, "position ", 9) == 0) {
             Part += 9;
