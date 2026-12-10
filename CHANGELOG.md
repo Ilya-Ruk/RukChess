@@ -7,18 +7,17 @@
 3. Updated BONUS formula
 4. Changed DEFAULT_HASH_TABLE_SIZE from 512 to 256
 5. Changed QUANTIZATION_PRECISION_IN from 64 to 32
-6. Changed MIN_BOOK_GAMES from 30 to 25
-7. Separated search data from the board
-8. Added dynamic memory allocation for the board and search data
-9. Accumulator update on demand
-10. Optimized AVX2 code
-11. Added max. nodes check (and UCI command)
-12. Added save best moves in QuiescenceSearch function
-13. Corrected time management system
-14. Added UCI option ClearHash
-15. New book file (509842 positions)
-16. Project updated to Microsoft VS 2026
-17. Corrected the code
+6. Separated search data from the board
+7. Added dynamic memory allocation for the board and search data
+8. Accumulator update on demand
+9. Optimized AVX2 code
+10. Added max. nodes check (and UCI command)
+11. Added save best moves in QuiescenceSearch function
+12. Corrected time management system
+13. Added UCI option ClearHash
+14. New book file (820408 positions)
+15. Project updated to Microsoft VS 2026
+16. Corrected the code
 
 ## RukChess 4.2.0 (11.01.2026)
 
