@@ -20,7 +20,7 @@
 #define STAGE_COMMENT   5
 
 #define MAX_BOOK_PLY    24 // 12 moves
-#define MIN_BOOK_GAMES  25
+#define MIN_BOOK_GAMES  30
 
 BookStoreItem BookStore;
 
