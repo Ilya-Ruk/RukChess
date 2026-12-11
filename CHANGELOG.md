@@ -1,6 +1,6 @@
 # RukChess change log
 
-## RukChess 4.3.0
+## RukChess 4.3.0 (11.12.2026)
 
 1. Disabled pruning in IID
 2. Increased MAX_HEURISTIC_SCORE to 16384
