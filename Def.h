@@ -63,7 +63,7 @@
 // Program name, program version and copyright information
 
 #define PROGRAM_NAME                            "RukChess"
-#define PROGRAM_VERSION                         "4.3.1"
+#define PROGRAM_VERSION                         "4.4.0dev"
 
 #define YEAR                                    "2026"
 #define AUTHOR                                  "Ilya Rukavishnikov"

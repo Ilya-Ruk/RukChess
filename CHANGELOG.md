@@ -1,5 +1,10 @@
 # RukChess change log
 
+## RukChess 4.4.0 (dev)
+
+1. Convert PGN file to FEN file: don`t save first 8 half moves, in check positions and capture/promote moves
+2. Corrected the code
+
 ## RukChess 4.3.1 (16.12.2026)
 
 Time control bugfix
