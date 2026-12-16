@@ -332,9 +332,6 @@ void UCI(void)
                         TargetTime[Step] = MIN((U64)(Ratio * (double)BaseTime) + BInc, AvailableTime);
                     }
                 }
-                else { // WTime == 0ULL && BTime == 0ULL
-                    MaxTime = 1ULL;
-                }
             }
             else { // MaxTime > 0ULL
                 MaxTime = (MaxTime > ReduceTime) ? (MaxTime - ReduceTime) : 1ULL;

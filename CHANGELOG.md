@@ -1,5 +1,9 @@
 # RukChess change log
 
+## RukChess 4.3.1 (16.12.2026)
+
+Time control bugfix
+
 ## RukChess 4.3.0 (11.12.2026)
 
 1. Disabled pruning in IID
