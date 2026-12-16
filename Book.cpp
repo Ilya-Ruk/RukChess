@@ -344,6 +344,15 @@ void GenerateBook(void)
                                 Node = ChildNode;
                             }
 
+                            if (BoardList[0]->HalfMoveNumber >= MAX_GAME_MOVES) {
+                                Error = TRUE;
+
+                                PrintBoard(BoardList[0]);
+
+                                printf("\n");
+                                printf("Max. game moves!\n");
+                            }
+
                             break; // for (moves)
                         } // if
                     } // for

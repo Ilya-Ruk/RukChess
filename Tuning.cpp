@@ -18,6 +18,8 @@
 #define STAGE_MOVE      4
 #define STAGE_COMMENT   5
 
+#define SKIP_MOVES      8 // Half moves
+
 void Pgn2Fen(void)
 {
     printf("\n");
@@ -132,11 +134,17 @@ void Pgn2Fen(void)
         } // if
 
         if (Stage == STAGE_TAG) {
-            char FenOut[MAX_FEN_LENGTH];
+            if (
+                BoardList[0]->HalfMoveNumber > SKIP_MOVES
+                && !IsInCheck(BoardList[0], BoardList[0]->CurrentColor)
+                && !(BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 1].Type & (MOVE_CAPTURE | MOVE_PAWN_PROMOTE)) // Not capture/promote move
+            ) {
+                char FenOut[MAX_FEN_LENGTH];
 
-            GetFen(BoardList[0], FenOut); // First FEN in game (StartFen or FenString from FEN-tag)
+                GetFen(BoardList[0], FenOut); // First FEN in game (StartFen or FenString from FEN-tag)
 
-            fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
+                fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
+            }
 
             Ply++;
 
@@ -208,16 +216,31 @@ void Pgn2Fen(void)
 
                             MoveFound = TRUE;
 
+                            if (BoardList[0]->HalfMoveNumber >= MAX_GAME_MOVES) {
+                                Error = TRUE;
+
+                                PrintBoard(BoardList[0]);
+
+                                printf("\n");
+                                printf("Max. game moves!\n");
+                            }
+
                             break; // for
                         }
                     }
 
                     if (MoveFound) {
-                        char FenOut[MAX_FEN_LENGTH];
+                        if (
+                            BoardList[0]->HalfMoveNumber > SKIP_MOVES
+                            && !IsInCheck(BoardList[0], BoardList[0]->CurrentColor)
+                            && !(BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 1].Type & (MOVE_CAPTURE | MOVE_PAWN_PROMOTE)) // Not capture/promote move
+                        ) {
+                            char FenOut[MAX_FEN_LENGTH];
 
-                        GetFen(BoardList[0], FenOut);
+                            GetFen(BoardList[0], FenOut);
 
-                        fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
+                            fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
+                        }
                     }
                     else { // Move not found
                         Error = TRUE;
