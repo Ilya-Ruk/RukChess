@@ -15,6 +15,8 @@
 #include "Types.h"
 #include "Utils.h"
 
+#define GEN_SKIP_MOVES 8 // Half moves
+
 int HardwareMaxThreads;
 
 int MaxDepth;
@@ -38,6 +40,10 @@ int PrintMode = PRINT_MODE_NORMAL;
 
 void PrintSearchInfo(const int Depth, const int BestScore, const MoveItem* BestMoves)
 {
+    if (PrintMode == PRINT_MODE_GEN_FEN) {
+        return;
+    }
+
     U64 CurrentTime = Clock();
 
     U64 Nodes = 0ULL;
@@ -96,8 +102,12 @@ void PrintSearchInfo(const int Depth, const int BestScore, const MoveItem* BestM
     printf("\n");
 }
 
-BOOL PrintSearchResult(const BOOL InCheck, const int BestScore, const MoveItem BestMove, const MoveItem PonderMove)
+BOOL PrintSearchResult(const BOOL InCheck, const int BestScore, const MoveItem BestMove)
 {
+    if (PrintMode == PRINT_MODE_GEN_FEN) {
+        return FALSE;
+    }
+
     U64 Nodes = 0ULL;
 
 #ifdef USE_STATISTIC
@@ -137,17 +147,9 @@ BOOL PrintSearchResult(const BOOL InCheck, const int BestScore, const MoveItem B
             if (BestMove.Type & MOVE_PAWN_PROMOTE) {
                 printf("%c", PiecesCharBlack[MOVE_PROMOTE_PIECE_TYPE(BestMove.Move)]);
             }
-
-            if (PonderMove.Move) {
-                printf(" ponder %s%s", BoardName[MOVE_FROM(PonderMove.Move)], BoardName[MOVE_TO(PonderMove.Move)]);
-
-                if (PonderMove.Type & MOVE_PAWN_PROMOTE) {
-                    printf("%c", PiecesCharBlack[MOVE_PROMOTE_PIECE_TYPE(PonderMove.Move)]);
-                }
-            }
         }
         else { // No legal moves
-            printf("bestmove (none)");
+            printf("bestmove 0000");
         }
 
         printf("\n");
@@ -211,7 +213,7 @@ BOOL PrintSearchResult(const BOOL InCheck, const int BestScore, const MoveItem B
         printf("Hash hit %llu Evaluate %llu Cutoff %llu Quiescence %llu\n", HashCount, EvaluateCount, CutoffCount, QuiescenceCount);
 #endif // USE_STATISTIC
 
-        if (BestScore <= -INF + 1 || BestScore >= INF - 1) { // Checkmate
+        if (ABS(BestScore) >= INF - 1) { // Checkmate
             printf("\n");
 
             if (BoardList[0]->CurrentColor == WHITE) {
@@ -257,9 +259,7 @@ BOOL ComputerMove(void)
     BOOL InCheck = IsInCheck(BoardList[0], BoardList[0]->CurrentColor);
 
     int BestScore = 0;
-
     MoveItem BestMove = (MoveItem){ 0, 0, 0 };
-    MoveItem PonderMove = (MoveItem){ 0, 0, 0 };
 
     TimeStart = Clock();
 
@@ -279,6 +279,11 @@ BOOL ComputerMove(void)
     AddHashStoreIteration();
 
     if (GetBookMove(BoardList[0], &BestMove)) {
+        SearchDataList[0]->BestScore = 32767;
+
+        SearchDataList[0]->BestMoves[0] = BestMove;
+        SearchDataList[0]->BestMoves[1] = (MoveItem){ 0, 0, 0 }; // End of move list
+
         goto Done;
     }
 
@@ -401,9 +406,7 @@ BOOL ComputerMove(void)
                 }
 
                 BestScore = ThreadScore;
-
                 BestMove = ThreadSearchData->BestMoves[0];
-                PonderMove = ThreadSearchData->BestMoves[1];
 
                 if (TargetTimeLocal > 0ULL && CompletedDepth >= MIN_SEARCH_DEPTH && (Clock() - TimeStart) >= TargetTimeLocal) { // Target time is up
                     break; // for (depth)
@@ -424,12 +427,17 @@ BOOL ComputerMove(void)
         }
     } // pragma omp parallel
 
+    SearchDataList[0]->BestScore = BestScore;
+
+    SearchDataList[0]->BestMoves[0] = BestMove;
+    SearchDataList[0]->BestMoves[1] = (MoveItem){ 0, 0, 0 }; // End of move list
+
 Done:
 
     TimeStop = Clock();
     TotalTime = TimeStop - TimeStart;
 
-    return PrintSearchResult(InCheck, BestScore, BestMove, PonderMove);
+    return PrintSearchResult(InCheck, BestScore, BestMove);
 }
 
 void ComputerMoveThread(void* ignored)
@@ -705,6 +713,115 @@ void SaveGame(const BoardItem* Board)
     GetFen(Board, Fen);
 
     fprintf(File, "%s", Fen);
+
+    fclose(File);
+}
+
+void GenerateFen(void)
+{
+    printf("\n");
+    printf("Games (min. 1): ");
+
+    int MaxGames;
+
+    scanf_s("%d", &MaxGames);
+
+    MaxGames = MAX(MaxGames, 1);
+
+    FILE* File;
+
+    fopen_s(&File, "games.fen", "w");
+
+    if (File == NULL) { // File create (open) error
+        printf("File 'games.fen' create (open) error!\n");
+
+        return;
+    }
+
+    printf("\n");
+
+    PrintMode = PRINT_MODE_GEN_FEN;
+
+    for (int GameNumber = 1; GameNumber <= MaxGames; GameNumber++) {
+        if ((GameNumber % 10) == 0) {
+            printf("Game number %d\n", GameNumber);
+        }
+
+        // Prepare new game
+
+        SetFen(BoardList[0], StartFen);
+
+        ClearHashTable();
+
+        GenFenItem Fens[MAX_GAME_MOVES + 1];
+        int FensCount = 0;
+
+        double Result = 0.5; // Draw (default)
+
+        while (TRUE) {
+            ComputerMove();
+
+            int BestScore = SearchDataList[0]->BestScore;
+            MoveItem BestMove = SearchDataList[0]->BestMoves[0];
+
+            if (!BestMove.Move) { // No legal moves
+                if (IsInCheck(BoardList[0], BoardList[0]->CurrentColor)) { // Checkmate
+                    if (BoardList[0]->CurrentColor == WHITE) {
+                        Result = 0.0; // Black win
+                    }
+                    else { // BLACK
+                        Result = 1.0; // White win
+                    }
+                }
+                else { // Stalemate
+                    Result = 0.5; // Draw
+                }
+
+                break; // while
+            }
+
+            if (
+                BoardList[0]->HalfMoveNumber >= GEN_SKIP_MOVES
+                && BestScore != 32767 // Not book move
+                && !IsInCheck(BoardList[0], BoardList[0]->CurrentColor)
+                && !(BestMove.Type & (MOVE_CAPTURE | MOVE_PAWN_PROMOTE)) // Not capture/promote move
+                && ABS(BestScore) <= 2000
+            ) {
+                GetFen(BoardList[0], Fens[FensCount].Fen);
+                Fens[FensCount].Score = BestScore;
+
+                FensCount++;
+            }
+
+            MakeMove(BoardList[0], BestMove);
+
+            if (IsInsufficientMaterial(BoardList[0])) {
+                Result = 0.5; // Draw
+
+                break; // while
+            }
+
+            if (BoardList[0]->FiftyMove >= 100) {
+                Result = 0.5; // Draw
+
+                break; // while
+            }
+
+            if (PositionRepeat2(BoardList[0]) == 2) {
+                Result = 0.5; // Draw
+
+                break; // while
+            }
+        } // while
+
+        // Save game
+
+        for (int Index = 0; Index < FensCount; Index++) {
+            fprintf(File, "%s|%d|%.1f\n", Fens[Index].Fen, Fens[Index].Score, Result);
+        }
+    } // for
+
+    PrintMode = PRINT_MODE_NORMAL;
 
     fclose(File);
 }

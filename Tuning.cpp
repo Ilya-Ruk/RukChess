@@ -18,12 +18,10 @@
 #define STAGE_MOVE      4
 #define STAGE_COMMENT   5
 
-#define SKIP_MOVES      8 // Half moves
-
 void Pgn2Fen(void)
 {
     printf("\n");
-    printf("Convert PGN file to FEN file...\n");
+    printf("Converting PGN file to FEN file...\n");
 
     FILE* FileIn;
 
@@ -51,14 +49,12 @@ void Pgn2Fen(void)
 
     int GameNumber = 1;
 
-    double Result = 0.0; // Draw default
+    double Result = 0.5; // Draw (default)
 
     char MoveString[16];
     char* Move = MoveString;
 
     *Move = '\0'; // Nul
-
-    int Ply = 0;
 
     BOOL Error = FALSE;
 
@@ -79,13 +75,11 @@ void Pgn2Fen(void)
 
                 GameNumber++;
 
-                Result = 0.0; // Draw default
+                Result = 0.5; // Draw (default)
 
                 Move = MoveString;
 
                 *Move = '\0'; // Nul
-
-                Ply = 0;
 
                 Error = FALSE;
 
@@ -134,19 +128,11 @@ void Pgn2Fen(void)
         } // if
 
         if (Stage == STAGE_TAG) {
-            if (
-                BoardList[0]->HalfMoveNumber > SKIP_MOVES
-                && !IsInCheck(BoardList[0], BoardList[0]->CurrentColor)
-                && !(BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 1].Type & (MOVE_CAPTURE | MOVE_PAWN_PROMOTE)) // Not capture/promote move
-            ) {
-                char FenOut[MAX_FEN_LENGTH];
+            char FenOut[MAX_FEN_LENGTH];
 
-                GetFen(BoardList[0], FenOut); // First FEN in game (StartFen or FenString from FEN-tag)
+            GetFen(BoardList[0], FenOut); // First FEN in game (StartFen or FenString from FEN-tag)
 
-                fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
-            }
-
-            Ply++;
+            fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
 
             Stage = STAGE_NOTATION;
         }
@@ -230,17 +216,11 @@ void Pgn2Fen(void)
                     }
 
                     if (MoveFound) {
-                        if (
-                            BoardList[0]->HalfMoveNumber > SKIP_MOVES
-                            && !IsInCheck(BoardList[0], BoardList[0]->CurrentColor)
-                            && !(BoardList[0]->MoveTable[BoardList[0]->HalfMoveNumber - 1].Type & (MOVE_CAPTURE | MOVE_PAWN_PROMOTE)) // Not capture/promote move
-                        ) {
-                            char FenOut[MAX_FEN_LENGTH];
+                        char FenOut[MAX_FEN_LENGTH];
 
-                            GetFen(BoardList[0], FenOut);
+                        GetFen(BoardList[0], FenOut);
 
-                            fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
-                        }
+                        fprintf(FileOut, "%s|%.1f\n", FenOut, Result);
                     }
                     else { // Move not found
                         Error = TRUE;
@@ -269,8 +249,6 @@ void Pgn2Fen(void)
 
                         printf("\n");
                     }
-
-                    Ply++;
                 }
             }
 
@@ -284,5 +262,5 @@ void Pgn2Fen(void)
     fclose(FileIn);
 
     printf("\n");
-    printf("Convert PGN file to FEN file...DONE\n");
+    printf("Converting PGN file to FEN file...DONE\n");
 }

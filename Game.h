@@ -12,6 +12,12 @@
 #define PRINT_MODE_NORMAL   0
 #define PRINT_MODE_UCI      1
 #define PRINT_MODE_TESTS    2
+#define PRINT_MODE_GEN_FEN  3
+
+typedef struct {
+    char Fen[MAX_FEN_LENGTH];
+    int Score;
+} GenFenItem;
 
 extern int HardwareMaxThreads;
 
@@ -46,5 +52,7 @@ void GameAuto(void);
 
 void LoadGame(BoardItem* Board);
 void SaveGame(const BoardItem* Board);
+
+void GenerateFen(void);
 
 #endif // !GAME_H

@@ -126,7 +126,7 @@ void GenerateBook(void)
 
     int GameNumber = 1;
 
-    int Result = 0; // Draw default
+    int Result = 0; // Draw (default)
 
     char MoveString[16];
     char* Move = MoveString;
@@ -154,7 +154,7 @@ void GenerateBook(void)
 
                 GameNumber++;
 
-                Result = 0; // Draw default
+                Result = 0; // Draw (default)
 
                 Move = MoveString;
 

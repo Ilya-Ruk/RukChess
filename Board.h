@@ -188,6 +188,8 @@ typedef struct {
 
     int SelDepth;
 
+    int BestScore;
+
     MoveItem BestMoves[MAX_PLY];
 
     int HeuristicTable[2][6][64]; // [Color][Piece][Square]

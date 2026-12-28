@@ -186,9 +186,11 @@ int main(int argc, char** argv)
 
         printf("13: Generate book file (book.txt) from PGN file (book.pgn)\n");
 
-        printf("14: Convert PGN file (games.pgn) to FEN file (games.fen)\n");
+        printf("14: Converting PGN file (games.pgn) to FEN file (games.fen)\n");
 
-        printf("15: Exit\n");
+        printf("15: Generate FEN file (games.fen)\n");
+
+        printf("16: Exit\n");
 
         printf("\n");
 
@@ -271,7 +273,12 @@ int main(int argc, char** argv)
                 Pgn2Fen();
                 break;
 
-            case 15: // Exit
+            case 15:
+                InputParametrs();
+                GenerateFen();
+                break;
+
+            case 16: // Exit
                 goto Done;
         } // switch
 
